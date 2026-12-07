@@ -1474,7 +1474,7 @@ antecedentes: {
             {"item": "Grimório", "custo": "50 po", "peso": "1,5 kg"},
             {"item": "Jarra", "custo": "4 pc", "peso": "2 kg"},
             {"item": "Kit de escalada", "custo": "25 po", "peso": "6 kg"},
-            {"item": "Kit de primeiros-socorros", "custo": "5 po", "peso": "5 po", "peso": "1,5 kg"},
+            {"item": "Kit de primeiros-socorros", "custo": "5 po", "peso": "1,5 kg"},
             {"item": "Lâmpada", "custo": "5 pp", "peso": "0,5 kg"},
             {"item": "Lanterna coberta", "custo": "5 po", "peso": "1 kg"},
             {"item": "Lanterna furta-fogo", "custo": "10 po", "peso": "1 kg"},

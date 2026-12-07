@@ -150,13 +150,15 @@ test('retrato opcional e símbolo ficam nos lugares corretos e campos antigos s�
  await page.getByRole('tab',{name:'Status Principais',exact:true}).click();await expect(page.locator('#forja-cabecalho-retrato')).toBeVisible();
 });
 
-test('hub confirma criação/backup e renomeação avisa por toast',async({page})=>{
+test('hub abre criação direta, backup e renomeação avisa por toast',async({page})=>{
  await abrir(page);await page.getByRole('button',{name:'Personagens',exact:true}).click();
- await page.getByRole('button',{name:'Novo personagem',exact:true}).click();await expect(page.getByRole('heading',{name:'Criar um novo personagem?'})).toBeVisible();
+ await page.getByRole('button',{name:'Novo personagem',exact:true}).click();
+ await expect(page.locator('#criacao-rapida')).toBeVisible();
+ await page.getByRole('button',{name:'Personagens',exact:true}).click();
+ await page.getByRole('button',{name:'Exportar coleção (Backup)',exact:true}).click();await expect(page.getByRole('button',{name:'Baixar backup da coleção'})).toBeVisible();
  await page.getByRole('button',{name:'Cancelar',exact:true}).click();
- await page.getByRole('button',{name:'Backup',exact:true}).click();await expect(page.getByRole('button',{name:'Baixar backup JSON'})).toBeVisible();
- await page.getByRole('button',{name:'Cancelar',exact:true}).click();
- await page.getByRole('button',{name:'Renomear',exact:true}).click();await page.getByLabel('Novo nome',{exact:true}).fill('Lia Renomeada');
+ await page.locator('.forja-card-menu-btn').first().click();
+ await page.getByRole('menuitem',{name:'Renomear',exact:true}).click();await page.getByLabel('Novo nome',{exact:true}).fill('Lia Renomeada');
  await page.getByRole('button',{name:'Salvar nome',exact:true}).click();await expect(page.locator('#toast-notificacao')).toContainText('Nome do personagem atualizado');
 });
 
@@ -200,12 +202,14 @@ test('mobile: criar personagem, excluir cards e abrir lixeira mantém diálogos 
    expect(st.width).toBe(390);
   };
 
-  await page.getByRole('button',{name:'Novo personagem',exact:true}).tap();
+  await page.getByRole('button',{name:'Exportar coleção (Backup)',exact:true}).tap();
   await conferirModalVisivel();
   await page.getByRole('button',{name:'Cancelar',exact:true}).tap();
 
-  await page.locator('.forja-heroi-acoes button:has-text("Lixeira")').first().tap();
-  await page.locator('.forja-heroi-acoes button:has-text("Lixeira")').first().tap();
+  await page.locator('.forja-card-menu-btn').first().tap();
+  await page.getByRole('menuitem',{name:'Mover para a lixeira',exact:true}).tap();
+  await page.locator('.forja-card-menu-btn').first().tap();
+  await page.getByRole('menuitem',{name:'Mover para a lixeira',exact:true}).tap();
   await expect(page.getByRole('button',{name:'Criar personagem',exact:true})).toBeVisible();
   const boxCriar=await page.getByRole('button',{name:'Criar personagem',exact:true}).boundingBox();
   expect(boxCriar.height).toBeGreaterThanOrEqual(44);
@@ -216,8 +220,6 @@ test('mobile: criar personagem, excluir cards e abrir lixeira mantém diálogos 
   await page.getByRole('button',{name:'Fechar diálogo',exact:true}).tap();
 
   await page.getByRole('button',{name:'Criar personagem',exact:true}).tap();
-  await conferirModalVisivel();
-  await page.getByRole('button',{name:'Continuar criando personagem',exact:true}).tap();
   await expect(page.locator('#criacao-rapida')).toBeVisible();
   await expect(page.locator('#forja-hub')).toBeHidden();
   await page.getByPlaceholder('Digite o nome').fill('Kael Mobile');

@@ -180,3 +180,96 @@ usuário. Revisão independente identificou e acompanhou as correções de
 confirmação de riqueza, aviso de concentração, foco, PV provisórios e overflow
 transitório das animações. Isso não equivale a uma auditoria completa com
 leitor de tela ou a um teste em aparelhos físicos.
+
+## Auditoria e refatoração de UX/UI (jogadores) — 06/12/2026
+
+Escopo restrito à experiência do jogador (sem alterações no painel `admin*`,
+mantendo contratos de armazenamento v3/v1/v2 e perfil 2014 + Patrulheiro Revisado):
+
+- `npm run check`: 44 arquivos JavaScript verificados e referências HTML válidas.
+- `npm run check:rules`: `quality/max-lines`, `quality/no-direct-console` e
+  `quality/no-direct-data-access` aprovados.
+- `npm run lint`: 0 erros e 89 avisos (0 erros e 0 avisos nos módulos novos;
+  abaixo do baseline anterior de 93 avisos).
+- `npm test`: 146 testes executados — 145 aprovados, 0 falhas e 1 skip de
+  symlink de arquivo externo por permissão do Windows.
+- `npm run test:e2e`: 37 cenários Chromium aprovados (cobrindo as suítes
+  existentes e `tests/navegador/ux-auditoria.spec.cjs`: busca/filtros/etapa no
+  hub, glossário/comparação/preservação de atributos para iniciantes, Modo
+  Sessão e desfazer, inventário integrado arma-ataque/compra/tesouro, catálogo
+  de magias paginado acima de 70 itens, prévia de evolução com `Escape`,
+  Service Worker offline preservando caches externos e zero overflow horizontal
+  em 7 larguras de 360 px a 1920 px).
+
+Limitações conhecidas desta verificação: executada com Playwright Chromium em
+desktop/viewport simulada e JSDOM local; não substitui testes manuais em
+leitores de tela nem inspeção em aparelhos físicos iOS/Android.
+
+## Fase de Estabilização (Correções da Homologação) — 06/12/2026
+
+Endurecimento da integridade de dados, histórico atômico de sessão, persistência
+multiabas e desempenho de DOM sem novas funcionalidades ou mudanças em `admin*`:
+
+- **Arquitetura atômica de desfazer (`js/historico-sessao.js`)**: validação
+  prévia do candidato via `ForjaEstado.validar`, rollback em erro preservando
+  `salvamentoBloqueado`, reversão LIFO e barreiras para ações dependentes
+  (`equipamento`, `venda`, `compra` simples/pacote com pré-existência de itens,
+  `dano`/`cura`/`pv_temp` com Proteção Arcana e Forma Selvagem, `magia` com
+  economia de turno/concentração/pacto/proteção, `furia` e `recurso`).
+- **Persistência e conflitos (`js/persistencia-ux.js`, `app.js`,
+  `js/interface.js`)**: `flush` imediato em `visibilitychange`, `pagehide` e
+  `beforeunload`; listeners `input` nos campos livres e numéricos; detecção de
+  conflito em 2 e 3 abas sem loop de `storage`, exigindo reconfirmação quando
+  ocorre nova gravação remota e gravando `.conflito.backup`; diagnóstico
+  simultâneo de `ficha.v3`, `ficha.v3.backup`, `ficha.v2` e `colecao.v1` sem
+  destruir conteúdo bruto; remoção da chave `peso` duplicada em `banco_phb.js`.
+- **Desempenho e UX estabilizados (`js/interface.js`, `js/catalogo-ux.js`,
+  `js/hub-ux.js`, `app-shell.css`)**: renderização seletiva por aba ativa com
+  sincronização leve no painel de resumo (`latenciaDanoMs`: 143,7 ms → 44,7 ms;
+  `latenciaAcaoTurnoMs`: 120,9 ms → 26,8 ms; churn de nós em dano: 110 → 15
+  adicionados; `reloadOfflineMs`: 1721 ms → 487 ms), cabeçalho opaco na barra
+  sticky do catálogo e título no menu de ações do Hub.
+- **Verificação final (`npm run verify:all`)**:
+  - `npm run check`: 44 scripts válidos e referências HTML íntegras.
+  - `npm run check:rules`: `quality/max-lines`, `quality/no-direct-console` e
+    `quality/no-direct-data-access` ok.
+  - `npm run lint`: 0 erros e 89 avisos legados (0 avisos em todos os módulos
+    novos/modificados de estabilização e testes permanentes).
+  - `npm test`: 153 testes (incl. 7 em `tests/estabilizacao.test.cjs`) — 152
+    aprovados, 0 falhas e 1 skip esperado de symlink no Windows.
+  - `npm run test:e2e`: 42 cenários Chromium aprovados (incl. 5 em
+    `tests/navegador/estabilizacao.spec.cjs`).
+- **Homologação cross-browser (`NO_PROXY=127.0.0.1,localhost`) — 07/12/2026**:
+  - **Correções cirúrgicas aplicadas**:
+    1. `js/evolucao-ux.js`: fechamento do diálogo pai antes de agendar
+       `w.print()` via `setTimeout(..., 50)`, evitando bloqueio do manipulador
+       de clique no Firefox.
+    2. `js/interface.js` e `app.js`: registro do último controle/gatilho clicado
+       para restaurar o foco após `Escape`/`close` em `<dialog>` (`#forja-dialogo`
+       e `#modal-equipamentos`) no WebKit/Safari touch, onde `document.activeElement`
+       permanece em `document.body`.
+    3. `js/transicoes.js`: cancelamento da transição WAAPI em `resize` (`limpar`),
+       evitando deslocamento de botões durante redimensionamento no WebKit.
+  - **Resultados medidos por motor**:
+    - **Chromium (Desktop + Pixel 7 + iPhone 14 Blink)**: **42/42** cenários E2E
+      aprovados em `npm run verify:all` (`0` erros, `152/153` Node com 1 skip
+      esperado de symlink no Windows).
+    - **Firefox 153 (`--browser=firefox --workers=1`)**: **42/42** cenários E2E
+      aprovados em execução única limpa (7,4 min).
+    - **WebKit 26.5 (`--browser=webkit --workers=1`)**: **41/42** nas duas
+      rodadas completas sequenciais, com as duas oscilações pontuais na transição
+      de 200 ms da Etapa 2 (`experiencia.spec.cjs:50` e `ficha.spec.cjs:3`)
+      aprovadas **3/3** cada em re-execução direcionada (`picker móvel` 8,1s/8,1s/7,8s;
+      `rascunho` 9,7s/9,4s/7,7s).
+    - **Auditoria complementar cross-engine (Firefox 153, WebKit 26.5 Desktop,
+      WebKit 26.5 iPhone 14 touch e Chromium Desktop)**: 100% aprovada em
+      fechamento imediato, conflito multiabas (2/3 abas + `.conflito.backup`),
+      corrupção simultânea, desfazer atômico, overflow `false` e Service Worker
+      ativo (`pageErrors: []`).
+  - **Limitações conhecidas**: no Playwright, `popup.pdf()` restringe-se ao
+    Chromium (`tests/navegador/ficha.spec.cjs:110`); no WebKit WinCairo,
+    `context.setOffline(true)` + `page.reload()` aborta na camada de rede antes
+    do Service Worker apesar de `controller`, `caches` (`forja-5e-pwa-v7`) e
+    `caches.match('./index.html') === 200` ativos (`tests/navegador/ux-auditoria.spec.cjs:194`);
+    inspeção manual em aparelhos físicos iOS/Android e leitores de tela permanece
+    pendente.

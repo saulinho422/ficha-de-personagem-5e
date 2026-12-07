@@ -43,11 +43,12 @@
         </div>
 
         <section class="etapa-criacao ativa" data-etapa="1">
+            <div class="forja-etapa-meta"><span class="forja-etapa-passo">Etapa 1 de 9</span><span class="forja-badge-regra">Nome e nível obrigatórios · Retrato opcional</span></div>
             <h3 class="titulo-secao">Quem é seu personagem?</h3>
-            <p class="dica-etapa">Defina o nome e a experiência (nível) do seu herói para começar sua jornada.</p>
+            <p class="dica-etapa">Defina o nome e o nível inicial do seu herói. Jogador, tipo de evolução e retrato são opcionais.</p>
             <div class="grid-formulario">
                 <div class="grupo-input campo-largo">
-                    <label for="nome-personagem">Nome do personagem</label>
+                    <label for="nome-personagem">Nome do personagem <span class="forja-obrigatorio">(obrigatório)</span></label>
                     <input id="nome-personagem" class="input-elegante" maxlength="60" placeholder="Digite o nome">
                 </div>
                 <div class="grupo-input">
@@ -55,10 +56,12 @@
                     <input type="number" id="nivel-personagem" value="1" min="1" max="20" class="input-elegante centralizado">
                 </div>
             </div>
+            <p id="erro-etapa-1" class="forja-erro-inline" role="alert" hidden></p>
             <div class="acoes-etapa"><span></span><button class="btn-primario btn-inline" onclick="proximaEtapa(2)">Continuar</button></div>
         </section>
 
         <section class="etapa-criacao" data-etapa="2">
+            <div class="forja-etapa-meta"><span class="forja-etapa-passo">Etapa 2 de 9</span><span class="forja-badge-regra">Raça e classe obrigatórias · Sub-raça opcional</span></div>
             <h3 class="titulo-secao">Origem e treinamento</h3>
             <p class="dica-etapa">A raça define seus traços físicos e cultura, enquanto a classe determina suas habilidades de combate e magia.</p>
             <div class="grid-formulario forja-origem-controles-nativos">
@@ -75,10 +78,12 @@
                 <div class="grupo-input"><label for="select-subclasse">Subclasse</label><select id="select-subclasse" class="input-elegante" data-forja-sem-seletor="true" disabled><option value="">-- Escolha primeiro a Classe --</option></select></div>
             </div>
             <div id="forja-origem-palco" class="forja-origem-palco"></div>
+            <p id="erro-etapa-2" class="forja-erro-inline" role="alert" hidden></p>
             <div class="acoes-etapa"><button class="btn-secundario" id="btn-voltar-etapa-2" onclick="voltarEtapaOrigem()">Voltar</button><button class="btn-primario btn-inline" id="btn-continuar-etapa-2" onclick="proximaEtapa(3)">Continuar</button></div>
         </section>
 
         <section class="etapa-criacao" data-etapa="3">
+            <div class="forja-etapa-meta"><span class="forja-etapa-passo">Etapa 3 de 9</span><span class="forja-badge-regra">Obrigatório distribuir os 6 atributos</span></div>
             <h3 class="titulo-secao">Atributos base</h3>
             <p class="dica-etapa">Distribua os valores baseados na sua classe. Força e Destreza afetam ataques físicos e defesa; atributos mentais são essenciais para magias e interação.</p>
             <div class="grid-atributos-base">
@@ -89,19 +94,23 @@
                 <div class="grupo-input"><label>Sabedoria <small>SAB</small></label><input type="number" id="attr-sab" value="10" min="1" max="20" class="input-elegante centralizado"></div>
                 <div class="grupo-input"><label>Carisma <small>CAR</small></label><input type="number" id="attr-car" value="10" min="1" max="20" class="input-elegante centralizado"></div>
             </div>
+            <p id="erro-etapa-3" class="forja-erro-inline" role="alert" hidden></p>
             <div class="acoes-etapa"><button class="btn-secundario" onclick="mostrarEtapa(2)">Voltar</button><button class="btn-primario btn-inline" onclick="proximaEtapa(4)">Continuar</button></div>
         </section>
 
         <section class="etapa-criacao" data-etapa="4">
+            <div class="forja-etapa-meta"><span class="forja-etapa-passo">Etapa 4 de 9</span><span class="forja-badge-regra">Quantidade fixa pela classe (obrigatório)</span></div>
             <h3 class="titulo-secao">Perícias da classe</h3>
-            <p class="dica-etapa">As perícias representam as habilidades específicas que seu personagem domina, baseadas no treinamento da sua classe.</p>
+            <p class="dica-etapa">As perícias representam as habilidades específicas que seu personagem domina. As marcadas como recomendadas combinam com sua classe, mas a escolha final é sua.</p>
             <p id="instrucao-pericias" class="subtitulo-pericias"></p>
             <div id="lista-pericias-criacao" class="grid-pericias-criacao"></div>
             <div class="contador-escolhas">Selecionadas: <strong id="contador-pericias">0</strong> / <strong id="limite-pericias">0</strong></div>
+            <p id="erro-etapa-4" class="forja-erro-inline" role="alert" hidden></p>
             <div class="acoes-etapa"><button class="btn-secundario" onclick="mostrarEtapa(3)">Voltar</button><button class="btn-primario btn-inline" onclick="proximaEtapa(5)">Continuar</button></div>
         </section>
 
         <section class="etapa-criacao" data-etapa="5">
+            <div class="forja-etapa-meta"><span class="forja-etapa-passo">Etapa 5 de 9</span><span class="forja-badge-regra">Alinhamento e antecedente obrigatórios</span></div>
             <h3 class="titulo-secao">Alinhamento e antecedente</h3>
             <p class="dica-etapa">O alinhamento reflete a bússola moral do seu personagem. O antecedente revela sua vida e profissão antes de se aventurar.</p>
             <div class="grid-formulario">
@@ -120,6 +129,7 @@
                 </div>
                 <div class="resumo-antecedente campo-largo" id="resumo-antecedente" hidden></div>
             </div>
+            <p id="erro-etapa-5" class="forja-erro-inline" role="alert" hidden></p>
             <div class="acoes-etapa"><button class="btn-secundario" onclick="mostrarEtapa(4)">Voltar</button><button class="btn-primario btn-inline" onclick="iniciarPersonagem()">Gerar ficha</button></div>
         </section>
     </div>
@@ -128,9 +138,11 @@
     <div class="painel" id="ficha-completa" style="display: none;">
         
         <div class="menu-abas">
-            <button class="btn-aba ativa" onclick="mudarAba('pagina-1')">Status Principais</button>
-            <button class="btn-aba" onclick="mudarAba('pagina-2')">Histórico e Traços</button>
-            <button class="btn-aba" onclick="mudarAba('pagina-3')">Magias</button>
+            <button class="btn-aba ativa" data-aba="pagina-1" onclick="mudarAba('pagina-1', this)">Status Principais</button>
+            <button class="btn-aba" data-aba="pagina-sessao" onclick="mudarAba('pagina-sessao', this)">Modo Sessão</button>
+            <button class="btn-aba" data-aba="pagina-inventario" onclick="mudarAba('pagina-inventario', this)">Inventário</button>
+            <button class="btn-aba" data-aba="pagina-3" onclick="mudarAba('pagina-3', this)">Magias</button>
+            <button class="btn-aba" data-aba="pagina-2" onclick="mudarAba('pagina-2', this)">Histórico e Traços</button>
         </div>
 
         <!-- PÁGINA 1 -->
@@ -228,9 +240,16 @@
 
                     <div class="caixa-hp">
                         <div class="titulo-combate">PONTOS DE VIDA ATUAIS / MÁXIMOS</div>
+                        <div id="forja-status-pv" class="forja-status-pv" role="status"></div>
                         <div class="hp-valores"><button type="button" id="display-hp-atual" aria-label="Alterar PV atuais">10</button> / <span id="display-hp-max">10</span></div>
                         <p class="pv-temporarios">Temporários: <button type="button" id="display-hp-temporarios" aria-label="Alterar PV temporários">0</button></p>
-                        <p id="forja-ajuda-pv" class="forja-nota">Toque no valor. Digite −2 para dano, +5 para cura ou o valor atual. Enter confirma.</p>
+                        <div class="forja-hp-atalhos" role="group" aria-label="Atalhos rápidos de PV">
+                            <button type="button" class="btn-secundario forja-hp-rapido dano" onclick="ForjaInterface.ajusteRapidoPV(-5)">−5</button>
+                            <button type="button" class="btn-secundario forja-hp-rapido dano" onclick="ForjaInterface.ajusteRapidoPV(-1)">−1</button>
+                            <button type="button" class="btn-secundario forja-hp-rapido cura" onclick="ForjaInterface.ajusteRapidoPV(1)">+1</button>
+                            <button type="button" class="btn-secundario forja-hp-rapido cura" onclick="ForjaInterface.ajusteRapidoPV(5)">+5</button>
+                        </div>
+                        <p id="forja-ajuda-pv" class="forja-nota">Toque no valor para editar ou use os atalhos acima.</p>
                     </div>
 
                     <div class="caixa-generica caixa-ataques">
@@ -295,6 +314,8 @@
             </div>
         </div>
 
+        <div id="pagina-sessao" class="aba"></div>
+        <div id="pagina-inventario" class="aba"></div>
         <div id="pagina-2" class="aba"><h2>Página 2: História</h2></div>
         <div id="pagina-3" class="aba"><h2>Página 3: Conjuração</h2></div>
     </div>
@@ -408,7 +429,7 @@
                 <div id="painel-progressao-talento" class="painel-opcao-progressao painel-talentos" hidden>
                     <input id="talento-selecionado" type="hidden">
                     <div class="cabecalho-selecao-talentos">
-                        <div><strong>Escolha um talento</strong><small>Selecione um dos talentos carregados de talentos_phb.js.</small></div>
+                        <div><strong>Escolha um talento</strong><small>Selecione um dos talentos do Livro do Jogador (2014).</small></div>
                         <span id="contador-talentos">0 talentos</span>
                     </div>
                     <label class="busca-talentos">
@@ -660,6 +681,15 @@
     <script src="js/midia.js?v=20261021-1"></script>
     <script src="js/historia.js?v=20261021-1"></script>
     <script src="js/vitais.js?v=20261021-1"></script>
+    <script src="js/persistencia-ux.js?v=20261206-1"></script>
+    <script src="js/ajuda.js?v=20261206-1"></script>
+    <script src="js/hub-ux.js?v=20261206-1"></script>
+    <script src="js/catalogo-ux.js?v=20261206-1"></script>
+    <script src="js/historico-sessao.js?v=20261206-1"></script>
+    <script src="js/modo-sessao.js?v=20261206-1"></script>
+    <script src="js/inventario-ux.js?v=20261206-1"></script>
+    <script src="js/magias-ux.js?v=20261206-1"></script>
+    <script src="js/evolucao-ux.js?v=20261206-1"></script>
     <script src="app.js?v=20261109-1"></script>
     <script src="js/interface.js?v=20261110-1"></script>
 </body>

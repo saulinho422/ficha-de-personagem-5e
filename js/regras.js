@@ -273,9 +273,11 @@
 
     const NIVEL_SUBCLASSE = { 'Clérigo': 1, 'Bruxo': 1, 'Feiticeiro': 1, 'Druida': 2, 'Mago': 2 };
     function nivelSubclasse(classe) { return NIVEL_SUBCLASSE[classe] || 3; }
+    const REGEX_CONSUMIVEL = /pocao|elixir|pergaminho|racao|tocha|antidoto|oleo|kit de cura|flecha|virote|municao|pederneira|agua benta/i;
+    function ehConsumivel(item) { return Boolean(item && (item.tipoPersonalizado === 'pocao' || REGEX_CONSUMIVEL.test(normalizar(item.nome || '')))); }
 
     return Object.freeze({ ATRIBUTOS, normalizar, canonico, inteiro, nivel, modificador, bonusProficiencia,
         talentoId, talentosAtivos, temTalento, dadosOrigem, atributos, fontesPericias, testePericia,
         percepcaoPassiva, proficiencias, limitesEscolhas, adicionaisAtivas, proficienteNaArma, proficienteNaArmadura, classeArmadura,
-        deslocamento, pontosVidaMaximos, pontosVidaAtuais, aplicarDano, aplicarCura, danoBase, nivelSubclasse });
+        deslocamento, pontosVidaMaximos, pontosVidaAtuais, aplicarDano, aplicarCura, danoBase, nivelSubclasse, ehConsumivel });
 });

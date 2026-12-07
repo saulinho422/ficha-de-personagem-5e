@@ -55,10 +55,10 @@ test('importação, backup e lixeira têm estados completos e não transbordam',
  const antes=await page.evaluate(()=>({...localStorage}));
  await page.getByLabel('Arquivo JSON da ficha ou coleção').setInputFiles({name:'invalido.json',mimeType:'application/json',buffer:Buffer.from('{')});
  await expect(dialogo.getByRole('alert')).toContainText('JSON válido');expect(await page.evaluate(()=>({...localStorage}))).toEqual(antes);
- await page.getByRole('button',{name:'Fechar diálogo'}).click();await page.getByRole('button',{name:'Backup',exact:true}).click();
+ await page.getByRole('button',{name:'Fechar diálogo'}).click();await page.getByRole('button',{name:'Exportar coleção (Backup)',exact:true}).click();
  await expect(dialogo).toContainText('1 personagens');expect(await dialogo.evaluate(n=>n.scrollWidth<=n.clientWidth)).toBe(true);
  await page.screenshot({path:'test-results/backup-mobile.png'});
- const download=page.waitForEvent('download');await page.getByRole('button',{name:'Baixar backup JSON'}).click();expect((await download).suggestedFilename()).toBe('forja-colecao.json');
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Baixar backup da coleção'}).click();expect((await download).suggestedFilename()).toBe('forja-colecao.json');
  await page.getByRole('button',{name:'Abrir lixeira (0)',exact:true}).click();await expect(dialogo).toContainText('Nenhum personagem na lixeira');
  await page.screenshot({path:'test-results/lixeira-mobile.png'});await page.keyboard.press('Escape');
  await expect(page.getByRole('button',{name:'Abrir lixeira (0)',exact:true})).toBeFocused();

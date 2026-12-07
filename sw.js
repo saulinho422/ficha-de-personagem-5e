@@ -1,13 +1,12 @@
 'use strict';
 
-const CACHE_ATUAL = 'forja-5e-pwa-v6';
+const CACHE_ATUAL = 'forja-5e-pwa-v7';
+const PREFIXO_CACHE = 'forja-5e-pwa-';
 const ARQUIVOS_ESSENCIAIS = [
   './',
   './index.html',
-  './admin.html',
   './style.css',
   './app-shell.css',
-  './admin.css',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -15,6 +14,44 @@ const ARQUIVOS_ESSENCIAIS = [
   './app.js',
   './banco_phb.js',
   './talentos_phb.js',
+  './dados/opcoes.js',
+  './dados/aventura.js',
+  './dados/classes.js',
+  './dados/auxiliares.js',
+  './dados/kits.js',
+  './dados/magias-origem.js',
+  './dados/magias-1.js',
+  './dados/magias-2.js',
+  './dados/magias-3.js',
+  './dados/magias-4.js',
+  './dados/magias-5.js',
+  './dados/magias-6.js',
+  './dados/custom-catalogo.js',
+  './js/catalogo.js',
+  './js/regras.js',
+  './js/campanha.js',
+  './js/sessao.js',
+  './js/criaturas.js',
+  './js/estado.js',
+  './js/colecao.js',
+  './js/notificacoes.js',
+  './js/criacao-regras.js',
+  './js/seletores.js',
+  './js/transicoes.js',
+  './js/criacao.js',
+  './js/midia.js',
+  './js/historia.js',
+  './js/vitais.js',
+  './js/persistencia-ux.js',
+  './js/ajuda.js',
+  './js/hub-ux.js',
+  './js/catalogo-ux.js',
+  './js/historico-sessao.js',
+  './js/modo-sessao.js',
+  './js/inventario-ux.js',
+  './js/magias-ux.js',
+  './js/evolucao-ux.js',
+  './js/interface.js',
 ];
 
 self.addEventListener('install', event => {
@@ -27,7 +64,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(chaves =>
-      Promise.all(chaves.filter(k => k !== CACHE_ATUAL).map(k => caches.delete(k)))
+      Promise.all(chaves.filter(k => k.startsWith(PREFIXO_CACHE) && k !== CACHE_ATUAL).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -37,6 +74,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  const ehNavegacao = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
   event.respondWith(
     fetch(req)
       .then(res => {
@@ -46,6 +84,10 @@ self.addEventListener('fetch', event => {
         }
         return res;
       })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
+      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => {
+        if (r) return r;
+        if (ehNavegacao) return caches.match('./index.html');
+        return new Response('', { status: 503, statusText: 'Offline' });
+      }))
   );
 });

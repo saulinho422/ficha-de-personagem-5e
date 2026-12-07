@@ -19,7 +19,7 @@ Tokens definidos em `:root` de `app-shell.css`:
 | `--forja-vinho-claro` | `#a73d4e` | Gradientes e foco de campos |
 | `--forja-ouro` | `#c7943e` | Acentos decorativos |
 | `--forja-tinta` | `#241f1d` | Texto principal |
-| `--forja-muted` | `#665c55` | Texto secundário e placeholders |
+| `--forja-muted` | `#554b44` | Texto secundário e placeholders (ajustado para contraste AA) |
 | `--forja-papel` | `#fffdf9` | Cartões |
 | `--forja-fundo` | `#f4efe8` | Fundo |
 | `--forja-linha` | `#e5dbcf` | Separadores e bordas |
@@ -38,9 +38,9 @@ Há valores específicos fora dos tokens: cartões, diálogos, campos e navegaç
 | De 761px até 1100px | Grade de duas colunas; a coluna direita ocupa a linha seguinte em duas colunas. |
 | Até 760px | Fluxo vertical: coluna do meio, esquerda e direita; cabeçalho fixo ao rolar e navegação inferior. |
 
-No celular, Ficha, História, Magias e Heróis formam a navegação do aplicativo web. A barra desktop e as abas ficam ocultas; o hub tem apresentação própria e não exibe essas barras. `safe-area-inset-*` reserva espaço para as áreas seguras do dispositivo. Diálogos aparecem junto à borda inferior e o resumo de combate permanece visível ao rolar.
+No desktop, a ficha organiza o conteúdo em cinco abas (`Status Principais`, `Modo Sessão`, `Inventário`, `Magias` e `Histórico e Traços`), com indicadores de status de salvamento (`ForjaPersistencia`) e suporte a aviso de conflito entre abas. No celular, `Combate`, `Ficha`, `Magias`, `Inventário` e `História` formam a navegação inferior, enquanto o topo móvel exibe o botão `‹ Voltar aos personagens` (evitando duplicação de `Heróis` na barra inferior) e o indicador de salvamento. A barra desktop e as abas ficam ocultas; o hub tem apresentação própria e não exibe essas barras. `safe-area-inset-*` reserva espaço para as áreas seguras do dispositivo. Diálogos aparecem junto à borda inferior e os atalhos de PV/combate permanecem acessíveis sem exigir atalhos ocultos.
 
-O hub usa cartões em grade no desktop e uma coluna com retrato lateral no celular. Impressão é um fluxo separado da navegação em tela; seleções de páginas e quebras A4 têm cobertura descrita em [COBERTURA.md](COBERTURA.md).
+O hub reúne busca normalizada por nome, raça e classe, filtros de situação (`Todos`, `Concluídos`, `Rascunhos`), ordenação (`Última utilização`, `Nome`, `Maior nível`), selo no último personagem utilizado, indicação visual da etapa em rascunhos (`Etapa X de 9`) com retomada direta em `abrirFicha()` e menu secundário `Ações ▾` (duplicar, renomear, exportar e enviar para a lixeira). A criação inicia diretamente sem confirmação redundante, preservando rascunhos e etapa atual automaticamente; a impressão oferece diálogo com seleção das três páginas (Principal, História e Magias) e regras A4 em [COBERTURA.md](COBERTURA.md).
 
 ## Hierarquia e criação guiada
 
@@ -62,9 +62,20 @@ quebra de nomes longos. A lixeira fica no cabeçalho. Novo personagem e backup
 explicam a ação antes de confirmar.
 
 Seletores abrem uma lista pesquisável em diálogo, com teclado e retorno do
-foco. PV são editados na própria ficha; catálogo de compras e gestão do
-inventário usam diálogos separados. História agrupa aparência e retrato,
-personalidade, narrativa e aliados com símbolo da organização.
+foco; o catálogo de raças, classes e subclasses exibe cards padronizados com
+complexidade editorial, filtros e comparação lado a lado (até 3 opções), com
+confirmação explícita antes de limpar escolhas dependentes. PV têm edição
+em linha na ficha e controles operacionais diretos no **Modo Sessão** (presets
+`−10` a `+10`, dano tipado com resistência/imunidade/vulnerabilidade, PV
+temporários, testes contra a morte destacados a 0 PV, economia de turno,
+descansos com prévia e histórico com desfazer seguro). O **Inventário** integra
+empunhadura de armas com configuração de ataques, compra com cálculo
+quantidade × valor total e recebimento gratuito de tesouros; **Magias** usa
+catálogo paginado progressivamente (40 itens iniciais sem corte silencioso),
+filtros combinados e restrições explícitas por classe; e o modal de evolução
+exibe prévia comparativa antes/depois descartando provisórios em `Escape`.
+História agrupa aparência e retrato, personalidade, narrativa e aliados com
+símbolo da organização.
 
 As transições usam animações locais de 200 ms, canceláveis, com respeito a
 `prefers-reduced-motion`. O usuário escolheu essa abordagem após avaliar o

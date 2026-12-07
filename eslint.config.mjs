@@ -9,6 +9,8 @@ const compartilhados = Object.fromEntries([
   'ForjaOpcoes', 'ForjaAventura', 'ForjaClasses', 'ForjaAuxiliares', 'ForjaKits',
   'ForjaMagias', 'ForjaMagiasOrigem', 'ForjaCriacaoRegras', 'ForjaCriacao',
   'ForjaMidia', 'ForjaHistoria', 'ForjaVitais', 'ForjaSeletores', 'ForjaTransicoes',
+  'ForjaPersistencia', 'ForjaAjuda', 'ForjaHub', 'ForjaCatalogoUX',
+  'ForjaHistorico', 'ForjaModoSessao', 'ForjaInventarioUX', 'ForjaMagiasUX', 'ForjaEvolucaoUX',
   'ForjaCustomCatalogo', 'ForjaPublicador', 'ForjaAdminImagem',
 ].map(nome => [nome, 'readonly']));
 
@@ -57,6 +59,9 @@ export default [
           'listarArmasBanco', 'localizarArmadura', 'mostrarEtapa',
           'novoId', 'obterIncrementosPendentes', 'recalcularFicha', 'restaurarEstado', 'salvarEstado',
           'atualizarDisplayPV', 'abrirModalEquipamentos', 'mudarCategoriaModal',
+          'fecharModalNivel', 'fecharModalPV', 'fecharModalAtaque',
+          'fecharModalProgressao', 'fecharModalTraco', 'fecharModalProficiencia',
+          'obterPericiasSelecionadas', 'atualizarResumoAntecedente', 'abrirModalAtaque',
         ].map(nome => [nome, 'readonly'])),
         ...Object.fromEntries([
           'ataquesPersonagem', 'detalhesFicha', 'equipamentoPersonagem',
@@ -78,7 +83,7 @@ export default [
   },
   {
     files: ['scripts/servidor.cjs', 'tests/servidor.test.cjs', 'js/notificacoes.js', 'tests/notificacoes.test.cjs',
-      'js/criacao-regras.js', 'js/criacao.js', 'js/midia.js', 'js/historia.js', 'js/vitais.js', 'js/seletores.js', 'js/transicoes.js', 'js/admin-imagem.js',
+      'js/criacao-regras.js', 'js/criacao.js', 'js/midia.js', 'js/historia.js', 'js/vitais.js', 'js/seletores.js', 'js/transicoes.js', 'js/admin-imagem.js', 'js/persistencia-ux.js', 'js/ajuda.js', 'js/hub-ux.js', 'js/catalogo-ux.js', 'js/historico-sessao.js', 'js/modo-sessao.js', 'js/inventario-ux.js', 'js/magias-ux.js', 'js/evolucao-ux.js',
       'tests/criacao-regras.test.cjs', 'tests/historia.test.cjs', 'tests/seletores.test.cjs', 'tests/transicoes.test.cjs'],
     // Ferramentas novas não herdam o período de adoção da dívida da aplicação.
     rules: {
@@ -90,7 +95,7 @@ export default [
     },
   },
   {
-    files: ['js/notificacoes.js', 'js/criacao.js', 'js/midia.js', 'js/historia.js', 'js/vitais.js', 'js/seletores.js', 'js/transicoes.js'],
+    files: ['js/notificacoes.js', 'js/criacao.js', 'js/midia.js', 'js/historia.js', 'js/vitais.js', 'js/seletores.js', 'js/transicoes.js', 'js/persistencia-ux.js', 'js/ajuda.js', 'js/hub-ux.js', 'js/catalogo-ux.js', 'js/historico-sessao.js', 'js/modo-sessao.js', 'js/inventario-ux.js', 'js/magias-ux.js', 'js/evolucao-ux.js'],
     // Funções globais são consumidas pelos demais scripts clássicos.
     rules: { 'no-unused-vars': ['error', { vars: 'local', argsIgnorePattern: '^_', caughtErrors: 'none' }] },
   },

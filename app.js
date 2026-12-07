@@ -68,7 +68,7 @@ const RESUMOS_TALENTOS = {
 };
 
 function obterResumoTalento(nome) {
-    return talentos[nome]?.beneficios || RESUMOS_TALENTOS[nome] || 'Talento com benefícios disponíveis no banco de talentos.';
+    return talentos[nome]?.beneficios || RESUMOS_TALENTOS[nome] || 'Talento com benefícios disponíveis no catálogo de talentos.';
 }
 
 function obterTalentosDisponiveis() {
@@ -309,11 +309,18 @@ window.onload = function() {
         carregarSubclasses();
         renderizarPericiasDaClasse();
     });
-    document.getElementById('select-antecedente').addEventListener('change', atualizarResumoAntecedente);
-    document.getElementById('nivel-personagem').addEventListener('change', () => {
+    const selAnt = document.getElementById('select-antecedente');
+    const inpNiv = document.getElementById('nivel-personagem');
+    const guardarPrevio = el => { el.dataset.anterior = el.value; };
+    selAnt.addEventListener('focus', () => guardarPrevio(selAnt));
+    selAnt.addEventListener('pointerdown', () => guardarPrevio(selAnt));
+    selAnt.addEventListener('change', () => confirmarMudancaWiz(selAnt, 'antecedente', atualizarResumoAntecedente));
+    inpNiv.addEventListener('focus', () => guardarPrevio(inpNiv));
+    inpNiv.addEventListener('pointerdown', () => guardarPrevio(inpNiv));
+    inpNiv.addEventListener('change', () => confirmarMudancaWiz(inpNiv, 'nivel', () => {
         validarNivel();
         carregarSubclasses();
-    });
+    }));
     renderizarSalvaguardas();
     renderizarPericias();
     renderizarTracos();
@@ -732,18 +739,34 @@ function mapearNomeAtributo(sigla) {
 
 function mudarAba(idAbaDesejada, botao = null) {
     const todasAbas = document.getElementsByClassName('aba');
-    for (let i = 0; i < todasAbas.length; i++) { 
-        todasAbas[i].style.display = 'none'; 
+    for (let i = 0; i < todasAbas.length; i++) {
+        todasAbas[i].style.display = 'none';
     }
-    document.getElementById(idAbaDesejada).style.display = 'block';
+    const alvo = document.getElementById(idAbaDesejada);
+    if (!alvo) return;
+    alvo.style.display = 'block';
 
     const botoesAba = document.querySelectorAll('.menu-abas .btn-aba');
-    botoesAba.forEach(btn => btn.classList.remove('ativa'));
+    botoesAba.forEach(btn => {
+        btn.classList.remove('ativa');
+        btn.setAttribute('aria-selected', 'false');
+        btn.tabIndex = -1;
+    });
     const correto = botao || Array.from(botoesAba).find(btn =>
-        (btn.getAttribute('onclick') || '').includes("'" + idAbaDesejada + "'")
+        btn.dataset.aba === idAbaDesejada || (btn.getAttribute('onclick') || '').includes("'" + idAbaDesejada + "'")
     );
-    if (correto) correto.classList.add('ativa');
-    ForjaTransicoes.mostrar(document.getElementById(idAbaDesejada));
+    if (correto) {
+        correto.classList.add('ativa');
+        correto.setAttribute('aria-selected', 'true');
+        correto.tabIndex = 0;
+    }
+    document.querySelectorAll('.forja-mobile-destino[data-aba]').forEach(btn => {
+        const ativo = btn.dataset.aba === idAbaDesejada;
+        btn.classList.toggle('ativo', ativo);
+        btn.setAttribute('aria-current', ativo ? 'page' : 'false');
+    });
+    if (typeof ForjaInterface !== 'undefined' && ForjaInterface.aoMudarAba) ForjaInterface.aoMudarAba(idAbaDesejada);
+    ForjaTransicoes.mostrar(alvo);
 }
 
 // ==========================================
@@ -751,9 +774,29 @@ function mudarAba(idAbaDesejada, botao = null) {
 // ==========================================
 
 let categoriaCatalogo = 'todos';
+let focoModalEquipamentos = null;
+let ultimoAcionadorModal = null;
+let modalEquipFecharVinculado = false;
+if (typeof document !== 'undefined') {
+    const marcarAcionador = e => {
+        const g = e.target?.closest?.('button,a,[role="button"],summary');
+        if (g && !g.closest('dialog')) ultimoAcionadorModal = g;
+    };
+    ['pointerdown', 'click'].forEach(ev => document.addEventListener(ev, marcarAcionador, true));
+}
 
 function abrirModalEquipamentos(categoria = 'todos') {
     const modal = document.getElementById('modal-equipamentos');
+    if (!modalEquipFecharVinculado) {
+        modalEquipFecharVinculado = true;
+        modal.addEventListener('close', () => {
+            if (focoModalEquipamentos?.isConnected) focoModalEquipamentos.focus();
+        });
+    }
+    if (!modal.open) {
+        const ativo = document.activeElement;
+        focoModalEquipamentos = (ativo && ativo !== document.body && !modal.contains(ativo)) ? ativo : ultimoAcionadorModal;
+    }
     document.getElementById('busca-equipamentos').value = '';
     mudarCategoriaModal(categoria);
     if (!modal.open) modal.showModal();
@@ -825,13 +868,29 @@ function carregarItensCatalogo() {
             resumo.textContent = item.tipo === 'pacotes' ? 'Ver conteúdo' : 'Detalhes'; texto.textContent = descricao;
             detalhe.append(resumo, texto); info.append(detalhe);
         }
+        const acoes = document.createElement('div'); acoes.className = 'catalogo-compra-acoes';
         const preco = document.createElement('strong'); preco.className = 'catalogo-preco'; preco.textContent = item.preco || 'A combinar';
+        const precoCobre = ForjaCampanha.precoCobre(item.preco);
+        const inpQtd = document.createElement('input');
+        inpQtd.type = 'number'; inpQtd.min = '1'; inpQtd.max = '99'; inpQtd.value = '1';
+        inpQtd.className = 'catalogo-qtd'; inpQtd.setAttribute('aria-label', 'Quantidade de ' + item.nome);
+        const totalEl = document.createElement('span'); totalEl.className = 'catalogo-total';
+        const atualizarTotal = () => {
+            const q = Math.max(1, Math.min(99, parseInt(inpQtd.value, 10) || 1));
+            totalEl.textContent = precoCobre === null ? 'Sem preço fixo' : 'Total: ' + ((precoCobre * q) / 100).toLocaleString('pt-BR') + ' PO';
+        };
+        inpQtd.addEventListener('input', atualizarTotal);
+        atualizarTotal();
         const comprar = document.createElement('button'); comprar.type = 'button'; comprar.className = 'btn-adicionar-catalogo';
         comprar.textContent = 'Comprar'; comprar.setAttribute('aria-label', 'Comprar ' + item.nome);
-        comprar.disabled = ForjaCampanha.precoCobre(item.preco) === null;
+        comprar.disabled = precoCobre === null;
         if (comprar.disabled) comprar.title = 'Combine o preço com o Mestre.';
-        comprar.addEventListener('click', () => comprarItemCatalogo(item.id));
-        linha.append(info, preco, comprar); container.append(linha);
+        comprar.addEventListener('click', () => comprarItemCatalogo(item.id, parseInt(inpQtd.value, 10) || 1));
+        const receber = document.createElement('button'); receber.type = 'button'; receber.className = 'btn-secundario btn-receber-catalogo';
+        receber.textContent = 'Receber (tesouro)'; receber.setAttribute('aria-label', 'Receber ' + item.nome + ' sem custo');
+        receber.addEventListener('click', () => receberItemCatalogo(item.id, parseInt(inpQtd.value, 10) || 1));
+        acoes.append(preco, inpQtd, totalEl, comprar, receber);
+        linha.append(info, acoes); container.append(linha);
     }
     if (!lista.length) {
         const vazio = document.createElement('p'); vazio.className = 'catalogo-vazio';
@@ -844,18 +903,35 @@ function atualizarSaldoCatalogo() {
     document.getElementById('catalogo-saldo').textContent = (ForjaCampanha.dinheiroEmCobre(detalhesFicha.moedas) / 100).toLocaleString('pt-BR') + ' PO';
 }
 
-function comprarItemCatalogo(id) {
+function comprarItemCatalogo(id, qtd = 1) {
     try {
         const item = itensCatalogoEquipamentos().find(x => x.id === id);
         if (!item) throw Error('Item não encontrado no catálogo.');
+        const quantidade = Math.max(1, Math.min(99, parseInt(qtd, 10) || 1));
         const preco = ForjaCampanha.precoCobre(item.preco);
         if (preco === null) throw Error('Combine o preço com o Mestre.');
-        const carteira = ForjaCampanha.movimentarCarteira(detalhesFicha.moedas, -preco);
-        ForjaInterface.adicionarItem(item.nome);
+        const total = preco * quantidade;
+        const carteira = ForjaCampanha.movimentarCarteira(detalhesFicha.moedas, -total);
+        const itensAdicionados = ForjaInterface.adicionarItem(item.nome, quantidade);
+        const dataTx = new Date().toISOString();
         detalhesFicha.moedas = carteira;
-        detalhesFicha.transacoes.unshift({ tipo: 'compra', nome: item.nome, cobre: preco, data: new Date().toISOString() });
-        recalcularFicha(); atualizarSaldoCatalogo();
-        mostrarToast(item.nome + ' comprado. Valor descontado da carteira.', 'sucesso');
+        detalhesFicha.transacoes.unshift({ tipo: 'compra', nome: item.nome, quantidade, cobre: total, data: dataTx });
+        ForjaHistorico?.registrar?.(detalhesFicha, { tipo: 'compra', resumo: 'Comprou ' + quantidade + '× ' + item.nome, reversivel: true, payload: { nome: item.nome, quantidade, cobreTotal: total, transacaoData: dataTx, itensAdicionados } });
+        recalcularFicha(); salvarEstado(); atualizarSaldoCatalogo();
+        mostrarToast(quantidade + '× ' + item.nome + ' comprado. Valor descontado da carteira.', 'sucesso');
+    } catch (erro) { mostrarToast(erro.message, 'aviso'); }
+}
+
+function receberItemCatalogo(id, qtd = 1) {
+    try {
+        const item = itensCatalogoEquipamentos().find(x => x.id === id);
+        if (!item) throw Error('Item não encontrado no catálogo.');
+        const quantidade = Math.max(1, Math.min(99, parseInt(qtd, 10) || 1));
+        ForjaInterface.adicionarItem(item.nome, quantidade);
+        detalhesFicha.transacoes.unshift({ tipo: 'recebimento', nome: item.nome, quantidade, cobre: 0, data: new Date().toISOString() });
+        ForjaHistorico?.registrar?.(detalhesFicha, { tipo: 'recebimento', resumo: 'Recebeu ' + quantidade + '× ' + item.nome, reversivel: false });
+        recalcularFicha(); salvarEstado(); atualizarSaldoCatalogo();
+        mostrarToast(quantidade + '× ' + item.nome + ' recebido como tesouro (sem custo).', 'sucesso');
     } catch (erro) { mostrarToast(erro.message, 'aviso'); }
 }
 
@@ -1148,13 +1224,22 @@ function atualizarClasseArmadura() {
         ': desvantagem em testes, salvaguardas e ataques que envolvam Força ou Destreza. Não pode conjurar magias usando esse equipamento.' : '';
 }
 
+function notificarSalvoPersist(storage) {
+    if (typeof ForjaPersistencia === 'undefined') return;
+    ForjaPersistencia.marcarSalvo({
+        [ForjaEstado.CHAVE]: storage.getItem(ForjaEstado.CHAVE) || '',
+        [ForjaColecao.CHAVE]: typeof ForjaColecao !== 'undefined' ? (storage.getItem(ForjaColecao.CHAVE) || '') : '',
+    });
+}
+
 function salvarEstado() {
     if (restaurandoEstado || salvamentoBloqueado) return;
+    if (typeof ForjaPersistencia !== 'undefined') ForjaPersistencia.marcarSalvando();
     try {
         const storage = window.localStorage;
         const atual = capturarEstado();
         ForjaEstado.salvar(storage, atual);
-        if (atual.fichaGerada && typeof ForjaColecao !== 'undefined' && storage.getItem(ForjaColecao.CHAVE)) {
+        if (typeof ForjaColecao !== 'undefined' && storage.getItem(ForjaColecao.CHAVE)) {
             try {
                 const colecao = ForjaColecao.ler(storage);
                 if (colecao.personagens.some(p => p.detalhes?.id === atual.detalhes?.id)) {
@@ -1163,20 +1248,38 @@ function salvarEstado() {
             } catch (_) { /* mantém a coleção intacta sem bloquear o salvamento ativo */ }
         }
         document.getElementById('alerta-salvamento').hidden = true;
+        notificarSalvoPersist(storage);
     } catch (erro) {
         salvamentoBloqueado = true;
+        if (typeof ForjaPersistencia !== 'undefined') ForjaPersistencia.marcarErro(erro.message);
         avisarFalhaSalvamento('Não foi possível salvar. As alterações continuam nesta tela. Baixe uma cópia antes de fechar a página. ' + erro.message);
     }
+}
+
+function diagnosticarCorrupcaoInicial(diag, erroPrincipal = '') {
+    if (!diag || !diag.corrompidos.length) return '';
+    const listaCorr = diag.corrompidos.map(x => x.rotulo + ' (' + x.erro + ')').join('; ');
+    const listaRec = diag.recuperaveis.map(x => x.rotulo).join(', ');
+    return 'Dados corrompidos detectados: ' + listaCorr + '.'
+        + (listaRec ? ' Cópias íntegras disponíveis: ' + listaRec + '.' : '')
+        + (erroPrincipal && !listaCorr.includes(erroPrincipal) ? ' ' + erroPrincipal : '');
 }
 
 function restaurarEstado() {
     let resultado;
     try { resultado = ForjaEstado.carregar(window.localStorage, bancoDnD); }
     catch (erro) { resultado = { bloqueado: true, erro: erro.message }; }
+    const diag = typeof ForjaPersistencia !== 'undefined' && ForjaPersistencia.diagnosticarStorage
+        ? ForjaPersistencia.diagnosticarStorage(window.localStorage, bancoDnD)
+        : null;
     if (resultado.bloqueado) {
         salvamentoBloqueado = true;
-        avisarFalhaSalvamento('Não foi possível abrir a ficha salva. Os dados originais foram conservados. Baixe uma cópia ou tente recuperar a anterior. ' + resultado.erro);
+        const detalhe = diagnosticarCorrupcaoInicial(diag, resultado.erro);
+        avisarFalhaSalvamento('Não foi possível abrir a ficha salva. Os dados originais foram conservados. Baixe uma cópia ou tente recuperar a anterior. ' + (detalhe || resultado.erro));
         return;
+    }
+    if (diag?.corrompidos?.length) {
+        avisarFalhaSalvamento(diagnosticarCorrupcaoInicial(diag) + ' Os dados originais foram preservados sem sobrescrita destrutiva.');
     }
     if (!resultado.estado) return;
     const estado = resultado.estado;
@@ -1226,6 +1329,9 @@ function restaurarEstado() {
             avisarFalhaSalvamento('A ficha antiga tem escolhas pendentes. Baixe uma cópia antes de concluir a revisão. Os dados originais permanecem salvos.');
             mostrarEtapa(2);
             mostrarToast('Complete as escolhas de origem para abrir sua ficha. Seus itens e anotações continuam salvos.', 'aviso');
+        } else if (!estado.fichaGerada) {
+            const etapaSalva = Math.min(9, Math.max(1, Number(estado.detalhes?.escolhas?.etapaAtual) || 1));
+            if (etapaSalva > 1) mostrarEtapa(etapaSalva);
         }
     } catch (erro) {
         salvamentoBloqueado = true;
@@ -1239,17 +1345,21 @@ function restaurarEstado() {
 
 
 function mostrarEtapa(numero) {
+    const etapaValida = Math.min(9, Math.max(1, Number(numero) || 1));
+    if (!restaurandoEstado && detalhesFicha?.escolhas) {
+        detalhesFicha.escolhas.etapaAtual = etapaValida;
+    }
     const anterior = Number(document.querySelector('.passo-indicador[aria-current="step"]')?.dataset.passo || 1);
-    document.querySelectorAll('.etapa-criacao').forEach(etapa => etapa.classList.toggle('ativa', Number(etapa.dataset.etapa) === numero));
+    document.querySelectorAll('.etapa-criacao').forEach(etapa => etapa.classList.toggle('ativa', Number(etapa.dataset.etapa) === etapaValida));
     document.querySelectorAll('.passo-indicador').forEach(passo => {
-        passo.classList.toggle('ativo', Number(passo.dataset.passo) <= numero);
-        if (Number(passo.dataset.passo) === numero) passo.setAttribute('aria-current', 'step');
+        passo.classList.toggle('ativo', Number(passo.dataset.passo) <= etapaValida);
+        if (Number(passo.dataset.passo) === etapaValida) passo.setAttribute('aria-current', 'step');
         else passo.removeAttribute('aria-current');
     });
     const progresso = document.querySelector('.progresso-criacao');
     const atual = progresso.querySelector('[aria-current="step"]');
     if (atual && progresso.scrollWidth > progresso.clientWidth) progresso.scrollLeft = atual.offsetLeft - progresso.offsetLeft;
-    ForjaTransicoes.mostrar(document.querySelector('.etapa-criacao.ativa'), {direcao: numero < anterior ? -1 : 1});
+    ForjaTransicoes.mostrar(document.querySelector('.etapa-criacao.ativa'), {direcao: etapaValida < anterior ? -1 : 1});
 }
 
 function voltarEtapaOrigem() {
@@ -1257,8 +1367,18 @@ function voltarEtapaOrigem() {
     mostrarEtapa(1);
 }
 
+function definirErroEtapa(etapa, mensagem) {
+    const el = document.getElementById('erro-etapa-' + etapa);
+    if (!el) return;
+    el.textContent = mensagem || '';
+    el.hidden = !mensagem;
+}
+
 function proximaEtapa(numero) {
+    [1, 2, 3, 4, 5].forEach(n => definirErroEtapa(n, ''));
     if (numero === 2 && !document.getElementById('nome-personagem').value.trim()) {
+        definirErroEtapa(1, 'Digite o nome do personagem antes de avançar.');
+        document.getElementById('nome-personagem').focus();
         mostrarToast('Digite o nome do personagem.');
         return;
     }
@@ -1267,6 +1387,7 @@ function proximaEtapa(numero) {
         const classe = document.getElementById('select-classe').value;
         const subclasse = document.getElementById('select-subclasse').value;
         if (!raca || !classe) {
+            definirErroEtapa(2, 'Escolha a raça e a classe para avançar.');
             mostrarToast('Selecione a raça e a classe.');
             return;
         }
@@ -1275,6 +1396,7 @@ function proximaEtapa(numero) {
         }
         const temSubclasses = (bancoDnD.classes?.[classe]?.subclasses || []).length > 0;
         if (validarNivel() >= ForjaRegras.nivelSubclasse(classe) && temSubclasses && !subclasse) {
+            definirErroEtapa(2, 'No nível ' + validarNivel() + ', a classe ' + classe + ' exige escolher uma subclasse.');
             mostrarToast('Escolha uma subclasse para continuar.');
             return;
         }
@@ -1329,6 +1451,25 @@ function carregarSubclasses() {
     });
     if ([...select.options].some(opcao => opcao.value === anterior)) select.value = anterior;
     select.disabled = !classe || !liberada;
+}
+
+function confirmarMudancaWiz(elSelect, campo, aplicarDepois) {
+    const aberto = typeof ForjaCatalogoUX !== 'undefined' && ForjaCatalogoUX.confirmarImpactoSelect({
+        elSelect,
+        campo,
+        contexto: contextoDaFicha(),
+        detalhes: detalhesFicha,
+        periciasSelecionadas: obterPericiasSelecionadas(),
+        tracos: tracosPersonagem,
+        onConfirmar: cancelado => {
+            if (!cancelado && campo === 'antecedente') delete detalhesFicha.escolhas.substituicoesAntecedente;
+            aplicarDepois();
+            if (typeof ForjaInterface !== 'undefined') ForjaInterface.renderizar();
+        },
+        onAbrirDialogo: (t, c, tipo) => ForjaInterface.abrirAjuda(t, c, tipo),
+        onFecharDialogo: () => ForjaInterface.fecharAjuda?.(),
+    });
+    if (!aberto) aplicarDepois();
 }
 
 function atualizarResumoAntecedente() {
@@ -1654,7 +1795,7 @@ function salvarProgressao(evento) {
     const talento = document.getElementById('talento-selecionado').value;
     const dadosTalento = typeof talentos !== 'undefined' ? talentos?.[talento] : null;
     if (!talento || !dadosTalento) {
-        mostrarToast('Não foi possível carregar esse talento do banco de talentos.', 'aviso');
+        mostrarToast('Não foi possível carregar esse talento do catálogo de talentos.', 'aviso');
         return;
     }
     if (!ForjaInterface.podeRepetirTalento(talento)) {
@@ -1708,34 +1849,48 @@ function renderizarPericiasDaClasse() {
     const classe = document.getElementById('select-classe').value;
     const config = configuracaoPericiasClasse();
     const anteriores = new Set(obterPericiasSelecionadas());
+    const recomendadas = new Set(typeof ForjaAjuda !== 'undefined' ? ForjaAjuda.guiaClasse(classe).pericias : []);
     container.innerHTML = '';
     document.getElementById('instrucao-pericias').textContent = classe
-        ? `Você pode escolher ${config.quantidade} perícia${config.quantidade > 1 ? 's' : ''} que combinam com seu treinamento como ${classe}.`
+        ? `Escolha ${config.quantidade} perícia${config.quantidade > 1 ? 's' : ''} obrigatória${config.quantidade > 1 ? 's' : ''} para ${classe}.` + (recomendadas.size ? ' Sugestões editoriais aparecem marcadas como Recomendada.' : '')
         : 'Selecione uma classe na etapa anterior.';
     document.getElementById('limite-pericias').textContent = config.quantidade;
 
-    config.opcoes.forEach(nome => {
+    config.opcoes.forEach((nome, idx) => {
+        const item = document.createElement('div');
+        item.className = 'opcao-pericia';
         const label = document.createElement('label');
-        label.className = 'opcao-pericia';
+        label.className = 'forja-pericia-label';
         const input = document.createElement('input');
         input.type = 'checkbox';
+        input.id = 'forja-pericia-' + idx;
         input.value = nome;
         input.checked = anteriores.has(nome);
+        label.setAttribute('for', input.id);
         const texto = document.createElement('span');
         texto.textContent = nome;
         label.append(input, texto);
-        label.classList.toggle('selecionada', input.checked);
+        item.append(label);
+        if (recomendadas.has(nome)) {
+            const rec = document.createElement('small');
+            rec.className = 'forja-badge-rec';
+            rec.setAttribute('aria-hidden', 'true');
+            rec.textContent = 'Recomendada';
+            item.append(rec);
+        }
+        item.classList.toggle('selecionada', input.checked);
         input.addEventListener('change', () => {
+            definirErroEtapa(4, '');
             const selecionadas = obterPericiasSelecionadas();
             if (input.checked && selecionadas.length > config.quantidade) {
                 input.checked = false;
                 mostrarToast('Você pode escolher somente ' + config.quantidade + ' perícia(s) para esta classe.');
             }
-            label.classList.toggle('selecionada', input.checked);
+            item.classList.toggle('selecionada', input.checked);
             atualizarContadorPericias();
             salvarEstado();
         });
-        container.appendChild(label);
+        container.appendChild(item);
     });
     atualizarContadorPericias();
 }
@@ -1758,9 +1913,11 @@ function validarPericiasDaClasse(restaurando = false) {
         document.getElementById('ficha-completa').style.display = 'none';
         document.getElementById('criacao-rapida').style.display = 'block';
         mostrarEtapa(4);
+        definirErroEtapa(4, 'Selecione exatamente ' + config.quantidade + ' perícia(s) da sua classe (faltam ' + Math.max(0, config.quantidade - quantidade) + ').');
         if (!restaurando) mostrarToast('Escolha exatamente ' + config.quantidade + ' perícia(s) da sua classe.');
         return false;
     }
+    definirErroEtapa(4, '');
     return true;
 }
 
@@ -1790,7 +1947,7 @@ function obterArmaBanco(nome) {
     return listarArmasBanco().find(arma => arma.nome === nome);
 }
 
-function abrirModalAtaque() {
+function abrirModalAtaque(armaPreSelecionada = '') {
     const modal = document.getElementById('modal-ataque');
     const select = document.getElementById('ataque-arma');
     const nomesInventario = ['Ataque Desarmado', ...new Set(inventarioPersonagem.map(item => item.nome))];
@@ -1811,6 +1968,10 @@ function abrirModalAtaque() {
     document.getElementById('grupo-atributo-ataque').hidden = true;
     document.getElementById('grupo-versatil-ataque').hidden = true;
     document.getElementById('previa-ataque').hidden = true;
+    if (armaPreSelecionada && armasDisponiveis.some(a => a.nome === armaPreSelecionada)) {
+        select.value = armaPreSelecionada;
+        atualizarOpcoesAtaque();
+    }
     modal.style.display = 'flex';
 }
 
@@ -1888,8 +2049,8 @@ function salvarAtaque(evento) {
     evento.preventDefault();
     const nomeArma = document.getElementById('ataque-arma').value;
     const arma = obterArmaBanco(nomeArma);
-    if (!arma || !inventarioPersonagem.some(item => item.nome === nomeArma)) {
-        mostrarToast('Escolha uma arma que esteja no inventário.');
+    if (!arma || (nomeArma !== 'Ataque Desarmado' && !inventarioPersonagem.some(item => item.nome === nomeArma))) {
+        mostrarToast('Escolha uma arma que esteja no inventário ou Ataque Desarmado.');
         return;
     }
     const atributo = arma.acuidade ? document.getElementById('ataque-atributo').value : arma.atributoPadrao;
@@ -1910,6 +2071,18 @@ function formatarBonus(valor) {
     return valor >= 0 ? '+' + valor : String(valor);
 }
 
+function metaEstadoAtaque(ataque, calculo) {
+    if (ataque.nomeArma === 'Ataque Desarmado') return { disponivel: true, meta: ['Desarmado', calculo.proficiente ? 'Proficiente' : 'Sem proficiência'].join(' · ') };
+    const itemInv = inventarioPersonagem.find(x => x.nome === ataque.nomeArma);
+    const eq = detalhesFicha.equipados || {};
+    const empunhada = itemInv && (eq.mao1 === itemInv.id || eq.mao2 === itemInv.id);
+    const estadoArma = !itemInv ? 'Item indisponível' : (empunhada ? 'Empunhada' : 'Na mochila');
+    return {
+        disponivel: Boolean(itemInv),
+        meta: [estadoArma, calculo.proficiente ? 'Proficiente' : 'Sem proficiência', calculo.arma.propriedades].filter(Boolean).join(' · '),
+    };
+}
+
 function renderizarAtaques() {
     const lista = document.getElementById('lista-ataques');
     if (!lista) return;
@@ -1924,10 +2097,17 @@ function renderizarAtaques() {
     ataquesPersonagem.forEach((ataque, indice) => {
         const calculo = calcularDadosAtaque(ataque);
         if (!calculo) return;
+        const { disponivel, meta } = metaEstadoAtaque(ataque, calculo);
         const linha = document.createElement('div');
         linha.className = 'item-ataque';
+        const info = document.createElement('div');
+        info.className = 'item-ataque-info';
         const nome = document.createElement('strong');
-        nome.textContent = ataque.nomeArma + (calculo.duasMaos ? ' (2 mãos)' : '');
+        nome.textContent = ataque.nomeArma + (calculo.duasMaos ? ' (2 mãos)' : '') + (disponivel ? '' : ' (item indisponível)');
+        const metaEl = document.createElement('small');
+        metaEl.className = 'forja-ataque-meta';
+        metaEl.textContent = meta;
+        info.append(nome, metaEl);
         const bonus = document.createElement('span');
         bonus.className = 'bonus-ataque';
         bonus.textContent = formatarBonus(calculo.bonusAtaque);
@@ -1942,8 +2122,7 @@ function renderizarAtaques() {
         remover.setAttribute('aria-label', 'Remover ataque ' + ataque.nomeArma);
         remover.textContent = '×';
         remover.addEventListener('click', () => removerAtaque(indice));
-        if (!inventarioPersonagem.some(x => x.nome === ataque.nomeArma) && ataque.nomeArma !== 'Ataque Desarmado') { nome.textContent += ' (item indisponível)'; }
-        linha.append(nome, bonus, dano, remover);
+        linha.append(info, bonus, dano, remover);
         lista.appendChild(linha);
     });
 }
@@ -2360,8 +2539,18 @@ function alternarEquipamento(indice) {
     const armadura = item && localizarArmadura(item.nome);
     if (!armadura) return;
     const tipo = armadura.subtipo === 'escudo' ? 'escudo' : 'armadura';
-    equipamentoPersonagem[tipo] = equipamentoPersonagem[tipo] === item.id ? null : item.id;
+    const equipamentoAntes = { ...equipamentoPersonagem };
+    const equipadosAntes = { ...(detalhesFicha.equipados || { mao1: null, mao2: null, foco: null }) };
+    const usando = equipamentoPersonagem[tipo] === item.id;
+    equipamentoPersonagem[tipo] = usando ? null : item.id;
+    ForjaHistorico?.registrar?.(detalhesFicha, {
+        tipo: 'equipamento',
+        resumo: (usando ? 'Guardou ' : 'Equipou ') + item.nome,
+        reversivel: true,
+        payload: { equipamentoAntes, equipadosAntes },
+    });
     atualizarInventario();
+    salvarEstado();
 }
 
 function valorAtributoParaMelhoria(sigla) {
@@ -2474,7 +2663,12 @@ function tentarSalvarNovamente() {
 function baixarCopiaDaFicha() {
     const copia = { estadoDaTela: capturarEstado(), dadosSalvos: {} };
     try {
-        [ForjaEstado.CHAVE, ForjaEstado.LEGADO, ForjaEstado.BACKUP].forEach(chave => copia.dadosSalvos[chave] = window.localStorage.getItem(chave));
+        const chaves = [
+            ForjaEstado.CHAVE, ForjaEstado.LEGADO, ForjaEstado.BACKUP,
+            'forjaPersonagens.colecao.v1', 'forjaPersonagens.colecao.v1.backup',
+            ForjaEstado.CHAVE + '.conflito.backup', 'forjaPersonagens.colecao.v1.conflito.backup',
+        ];
+        chaves.forEach(chave => { copia.dadosSalvos[chave] = window.localStorage.getItem(chave); });
     } catch (_) { copia.armazenamentoIndisponivel = true; }
     const url = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a'); link.href = url; link.download = 'forja-copia-de-recuperacao.json';

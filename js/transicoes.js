@@ -114,5 +114,6 @@ const ForjaTransicoes = (() => {
     movimentoReduzido?.addEventListener?.('change', limpar);
     window.addEventListener('beforeprint', limpar);
     window.addEventListener('pagehide', limpar);
+    window.addEventListener('resize', limpar);
     return { mostrar, limpar, staggerCards, animarDialogo };
 })();
