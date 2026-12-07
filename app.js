@@ -287,50 +287,74 @@ const PERICIAS_POR_CLASSE = {
     'Patrulheiro': { quantidade: 3, opcoes: ['Lidar com Animais', 'Atletismo', 'Furtividade', 'Investigação', 'Natureza', 'Percepção', 'Sobrevivência', 'Intuição'] }
 };
 
-window.onload = function() {
+let aplicacaoIniciada = false;
+
+function iniciarAplicacao() {
+    if (aplicacaoIniciada || typeof ForjaInterface === 'undefined') return;
+    aplicacaoIniciada = true;
     console.log("Sistema iniciado. Verificando banco de dados...");
-    
+
     if (typeof bancoDnD === 'undefined') {
+        document.documentElement.classList.remove('forja-ocultar-criacao');
         console.error("ERRO CRÍTICO: O arquivo banco_phb.js não foi carregado.");
         mostrarToast("Erro de conexão com o banco de dados.");
-        return; 
+        return;
     }
-    
-    console.log("Banco de dados conectado com sucesso!");
-    carregarOpcoes();
-    document.getElementById('select-raca').addEventListener('change', carregarSubracas);
-    document.getElementById('select-subraca').addEventListener('change', () => {
-        const val = document.getElementById('select-subraca').value;
-        const radio = document.querySelector('input[name="usar-subraca"][value="' + (val ? 'sim' : 'nao') + '"]');
-        if (radio) radio.checked = true;
-    });
-    document.querySelectorAll('input[name="usar-subraca"]').forEach(campo => campo.addEventListener('change', alternarEscolhaSubraca));
-    document.getElementById('select-classe').addEventListener('change', () => {
-        carregarSubclasses();
-        renderizarPericiasDaClasse();
-    });
-    const selAnt = document.getElementById('select-antecedente');
-    const inpNiv = document.getElementById('nivel-personagem');
-    const guardarPrevio = el => { el.dataset.anterior = el.value; };
-    selAnt.addEventListener('focus', () => guardarPrevio(selAnt));
-    selAnt.addEventListener('pointerdown', () => guardarPrevio(selAnt));
-    selAnt.addEventListener('change', () => confirmarMudancaWiz(selAnt, 'antecedente', atualizarResumoAntecedente));
-    inpNiv.addEventListener('focus', () => guardarPrevio(inpNiv));
-    inpNiv.addEventListener('pointerdown', () => guardarPrevio(inpNiv));
-    inpNiv.addEventListener('change', () => confirmarMudancaWiz(inpNiv, 'nivel', () => {
-        validarNivel();
-        carregarSubclasses();
-    }));
-    renderizarSalvaguardas();
-    renderizarPericias();
-    renderizarTracos();
-    renderizarAtaques();
-    configurarDialogoPV();
-    ForjaInterface.iniciar();
-    restaurarEstado();
-    ForjaInterface.renderizar();
-    ForjaInterface.abrirHubInicial();
-    document.documentElement.classList.remove('forja-ocultar-criacao');
+
+    try {
+        console.log("Banco de dados conectado com sucesso!");
+        carregarOpcoes();
+        document.getElementById('select-raca').addEventListener('change', carregarSubracas);
+        document.getElementById('select-subraca').addEventListener('change', () => {
+            const val = document.getElementById('select-subraca').value;
+            const radio = document.querySelector('input[name="usar-subraca"][value="' + (val ? 'sim' : 'nao') + '"]');
+            if (radio) radio.checked = true;
+        });
+        document.querySelectorAll('input[name="usar-subraca"]').forEach(campo => campo.addEventListener('change', alternarEscolhaSubraca));
+        document.getElementById('select-classe').addEventListener('change', () => {
+            carregarSubclasses();
+            renderizarPericiasDaClasse();
+        });
+        const selAnt = document.getElementById('select-antecedente');
+        const inpNiv = document.getElementById('nivel-personagem');
+        const guardarPrevio = el => { el.dataset.anterior = el.value; };
+        selAnt.addEventListener('focus', () => guardarPrevio(selAnt));
+        selAnt.addEventListener('pointerdown', () => guardarPrevio(selAnt));
+        selAnt.addEventListener('change', () => confirmarMudancaWiz(selAnt, 'antecedente', atualizarResumoAntecedente));
+        inpNiv.addEventListener('focus', () => guardarPrevio(inpNiv));
+        inpNiv.addEventListener('pointerdown', () => guardarPrevio(inpNiv));
+        inpNiv.addEventListener('change', () => confirmarMudancaWiz(inpNiv, 'nivel', () => {
+            validarNivel();
+            carregarSubclasses();
+        }));
+        renderizarSalvaguardas();
+        renderizarPericias();
+        renderizarTracos();
+        renderizarAtaques();
+        configurarDialogoPV();
+        ForjaInterface.iniciar();
+        restaurarEstado();
+        ForjaInterface.renderizar();
+        ForjaInterface.abrirHubInicial();
+    } catch (erro) {
+        console.error(erro);
+        avisarFalhaSalvamento('Ocorreu um erro ao iniciar a interface: ' + (erro?.message || erro));
+    } finally {
+        document.documentElement.classList.remove('forja-ocultar-criacao');
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciarAplicacao);
+} else if (typeof ForjaInterface !== 'undefined') {
+    iniciarAplicacao();
+}
+window.onload = function() {
+    iniciarAplicacao();
+    if (!aplicacaoIniciada) {
+        document.documentElement.classList.remove('forja-ocultar-criacao');
+        avisarFalhaSalvamento('Não foi possível carregar a interface da ficha. Recarregue a página.');
+    }
 };
 
 function carregarOpcoes() {
@@ -1344,6 +1368,16 @@ function restaurarEstado() {
 }
 
 
+function rolarTopoCriacao() {
+    if (restaurandoEstado) return;
+    if (!/jsdom/i.test(navigator.userAgent || '') && typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return;
+    }
+    document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+}
+
 function mostrarEtapa(numero) {
     const etapaValida = Math.min(9, Math.max(1, Number(numero) || 1));
     if (!restaurandoEstado && detalhesFicha?.escolhas) {
@@ -1359,6 +1393,7 @@ function mostrarEtapa(numero) {
     const progresso = document.querySelector('.progresso-criacao');
     const atual = progresso.querySelector('[aria-current="step"]');
     if (atual && progresso.scrollWidth > progresso.clientWidth) progresso.scrollLeft = atual.offsetLeft - progresso.offsetLeft;
+    rolarTopoCriacao();
     ForjaTransicoes.mostrar(document.querySelector('.etapa-criacao.ativa'), {direcao: etapaValida < anterior ? -1 : 1});
 }
 

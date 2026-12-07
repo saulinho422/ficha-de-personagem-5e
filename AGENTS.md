@@ -31,6 +31,12 @@ Diagnóstico, avisos legados, revisão e evidências: [qualidade](docs/quality.m
   acessibilidade e personagens já salvos. Não misture regras de 2024.
 - Ficha v3, coleção v1, chave v2 e backups têm contratos documentados em
   IMPLEMENTACAO.md. Mudança de formato exige migração e testes de conservação.
+- **Publicação de recursos estáticos e Service Worker**: toda entrega que
+  alterar CSS, JS, dados ou estrutura HTML deve atualizar o sufixo `?v=` dos
+  arquivos modificados em `index.html`, incrementar `CACHE_ATUAL` em `sw.js`
+  (mantendo `ARQUIVOS_ESSENCIAIS` sincronizado e navegação HTML com `no-cache`)
+  e preservar o fail-safe de inicialização para não exigir limpeza manual de
+  cache ou `localStorage` dos usuários.
 - Leia os callers e testes antes de editar. Defina aceitação, reproduza falhas
   e teste regressões. Execute test, check e test:e2e após mudanças funcionais.
 - Faça a menor mudança completa. Não modularize app.js/interface.js nem

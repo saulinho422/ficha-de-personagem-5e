@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_ATUAL = 'forja-5e-pwa-v7';
+const CACHE_ATUAL = 'forja-5e-pwa-v8';
 const PREFIXO_CACHE = 'forja-5e-pwa-';
 const ARQUIVOS_ESSENCIAIS = [
   './',
@@ -75,8 +75,9 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   const ehNavegacao = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  const requisicao = ehNavegacao ? new Request(req, { cache: 'no-cache' }) : req;
   event.respondWith(
-    fetch(req)
+    fetch(requisicao)
       .then(res => {
         if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();

@@ -250,11 +250,15 @@ select.input-elegante,
 .forja-hub-cabecalho > div:first-child { display: flex; flex-direction: column; }
 .forja-hub-marca { order: 1; }
 
+@media (min-width: 761px) {
+    .forja-criacao-status-wrap { display: none; }
+}
+
 @media (min-width: 901px) {
     .form-criacao:not([hidden]) { display: grid !important; grid-template-columns: 200px minmax(0,1fr); column-gap: 40px; align-content: start; }
     .form-criacao[style*="display: none"] { display: none !important; }
-    .form-criacao > .titulo-principal, .form-criacao > .subtitulo { grid-column: 1/-1; }
-    .form-criacao > .progresso-criacao { grid-column: 1; flex-direction: column; align-self: start; border-right: 1px solid var(--forja-linha); padding-right: 20px; overflow: visible; }
+    .form-criacao > .titulo-principal, .form-criacao > .subtitulo, .form-criacao > .forja-criacao-status-wrap { grid-column: 1/-1; }
+    .form-criacao > .progresso-criacao { grid-column: 1; grid-row: 3; position: sticky; top: 24px; flex-direction: column; align-self: start; border-right: 1px solid var(--forja-linha); padding-right: 20px; overflow: visible; }
     .form-criacao > .etapa-criacao { grid-column: 2; grid-row: 3; }
     #forja-historia { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
@@ -1023,6 +1027,11 @@ dialog.forja-retrato-modal::backdrop { background: #1c141288; backdrop-filter: b
     .forja-heroi-visual { border-radius: 11px 0 0 0; }
     .forja-heroi-acoes-novo { grid-column: 1/-1; padding: 12px; border-top: 1px solid var(--forja-linha); }
     .acoes-etapa, .form-criacao .acoes-etapa { position: static; margin: 24px 0 0; padding: 16px 0 0; background: transparent; }
+    .forja-catalogo-filtros-extra { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .forja-catalogo-filtros-extra::-webkit-scrollbar { display: none; }
+    .forja-catalogo-filtros-extra .forja-hub-filtro-btn { flex: 0 0 auto; min-height: 40px; padding: 6px 12px; font-size: 12px; }
+    #forja-criacao-escolhas .forja-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    #forja-criacao-escolhas .forja-checks label { min-height: 44px; padding: 8px 10px; font-size: 13px; }
 }
 
 

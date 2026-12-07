@@ -218,7 +218,7 @@ test('service worker carrega offline, preserva caches externos e 7 viewports fic
 
         if (browserName === 'webkit') {
             // Limitação do WebKit WinCairo no Playwright: setOffline(true) aborta page.reload antes do intercept de SW.
-            expect(diagSW.chaves).toContain('forja-5e-pwa-v7');
+            expect(diagSW.chaves).toContain('forja-5e-pwa-v8');
             expect(diagSW.indexStatus).toBe(200);
             expect(await page.evaluate(() => caches.has('cache-externo-teste'))).toBe(true);
         } else {
@@ -253,3 +253,81 @@ function fichaMulticlasse20() {
     ];
     return base;
 }
+
+test('regressão: celular com ficha incompatível não fica em branco, stepper desktop alinha, XP/scroll e modal de magias', async ({ browser }) => {
+    const ctxMob = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    try {
+        const mobPage = await ctxMob.newPage();
+        await mobPage.addInitScript(() => {
+            const invalida = { schemaVersion: 3, perfilRegras: 'invalido', nome: 'Antigo', nivel: 1, raca: 'Humano', classe: 'Guerreiro', alinhamento: 'Neutro', antecedente: 'Soldado', atributos: { for: 10, des: 10, con: 10, int: 10, sab: 10, car: 10 }, fichaGerada: true, detalhes: { id: 'inv-1' } };
+            localStorage.setItem('forjaPersonagens.ficha.v3', JSON.stringify(invalida));
+            localStorage.setItem('forjaPersonagens.colecao.v1', JSON.stringify({ schemaVersion: 1, personagens: [invalida], lixeira: [] }));
+        });
+        await mobPage.goto('/');
+        await expect(mobPage.locator('html')).not.toHaveClass(/forja-ocultar-criacao/);
+        await expect(mobPage.locator('#alerta-salvamento')).toBeVisible();
+        await expect(mobPage.locator('#criacao-rapida')).toBeVisible();
+    } finally {
+        await ctxMob.close();
+    }
+
+    const ctxDesk = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    try {
+        const page = await ctxDesk.newPage();
+        await page.goto('/');
+        await expect(page.locator('#criacao-rapida')).toBeVisible();
+
+        const rects = await page.evaluate(() => {
+            const p = document.querySelector('.progresso-criacao').getBoundingClientRect();
+            const e = document.querySelector('.etapa-criacao.ativa').getBoundingClientRect();
+            return { progTop: p.top, etapaTop: e.top, progLeft: p.left, etapaLeft: e.left };
+        });
+        expect(Math.abs(rects.progTop - rects.etapaTop)).toBeLessThan(40);
+        expect(rects.progLeft).toBeLessThan(rects.etapaLeft);
+
+        await expect(page.locator('#forja-xp')).toBeHidden();
+        await page.getByRole('button', { name: /^Escolher Evolução:/ }).click();
+        await page.locator('.forja-seletor-dialogo').getByRole('option', { name: 'Experiência (XP)', exact: true }).click();
+        await expect(page.locator('#forja-xp')).toBeVisible();
+
+        await page.getByPlaceholder('Digite o nome').fill('Selene');
+        await page.evaluate(() => window.scrollTo(0, 400));
+        await page.locator('[data-etapa="1"]').getByRole('button', { name: 'Continuar', exact: true }).click();
+        await expect(page.locator('[data-etapa="2"].ativa')).toBeVisible();
+        const scrollAposAvanco = await page.evaluate(() => window.scrollY);
+        expect(scrollAposAvanco).toBeLessThan(20);
+
+        await page.click('#forja-btn-origem-raca');
+        await page.locator('.forja-origem-catalogo-card button[aria-label="Elfo"]').click();
+        await page.click('#forja-btn-origem-classe');
+        await page.locator('.forja-origem-catalogo-card button[aria-label="Mago"]').click();
+        await page.click('#btn-continuar-etapa-2');
+
+        await page.getByRole('button', { name: /^Escolher Método de atributos:/ }).click();
+        await page.locator('.forja-seletor-dialogo').getByRole('option', { name: 'Conjunto padrão', exact: true }).click();
+        await page.click('#forja-sugerir-atributos');
+        await page.locator('[data-etapa="3"]').getByRole('button', { name: 'Continuar', exact: true }).click();
+
+        await page.locator('#lista-pericias-criacao input[type="checkbox"]').nth(0).check();
+        await page.locator('#lista-pericias-criacao input[type="checkbox"]').nth(1).check();
+        await page.locator('[data-etapa="4"]').getByRole('button', { name: 'Continuar', exact: true }).click();
+
+        await page.getByRole('button', { name: /^Escolher Alinhamento:/ }).click();
+        await page.locator('.forja-seletor-dialogo').getByRole('option', { name: 'Neutro e Bom', exact: true }).click();
+        await page.getByRole('button', { name: /^Escolher Antecedente:/ }).click();
+        await page.locator('.forja-seletor-dialogo').getByRole('option', { name: 'Sábio', exact: true }).click();
+        await page.locator('[data-etapa="5"]').getByRole('button', { name: 'Continuar', exact: true }).click();
+
+        await page.locator('[data-etapa="6"]').getByRole('button', { name: 'Continuar', exact: true }).click();
+        await page.locator('[data-etapa="7"]').getByRole('button', { name: 'Continuar', exact: true }).click();
+
+        await expect(page.locator('[data-etapa="8"].ativa')).toBeVisible();
+        await page.locator('#forja-criacao-magias button', { hasText: 'Escolher magias' }).first().click();
+        await expect(page.locator('#forja-dialogo')).toBeVisible();
+        await page.waitForTimeout(100);
+        const modalScrollTop = await page.evaluate(() => document.getElementById('forja-dialogo-corpo').scrollTop);
+        expect(modalScrollTop).toBe(0);
+    } finally {
+        await ctxDesk.close();
+    }
+});
