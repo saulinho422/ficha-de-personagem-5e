@@ -74,6 +74,22 @@ const ForjaAjuda = (() => {
         'Patrulheiro': { papel: 'Batedor / Combate tático', complexidade: 'Média', estilo: 'Patrulheiro Revisado: especialista em terreno, exploração e ataques à distância ou duas armas.', atributos: ['DES', 'SAB', 'CON'], pericias: ['Percepção', 'Furtividade', 'Sobrevivência'], equipamento: 'Brunea ou couro, duas espadas curtas e arco longo.' },
     };
 
+    const ALINHAMENTOS_DESC = {
+        'Leal e Bom': 'Age pela honra e pelas leis justas para proteger e ajudar os outros.',
+        'Neutro e Bom': 'Faz o bem como guia principal, com ou sem apego a leis rígidas.',
+        'Caótico e Bom': 'Valoriza a liberdade e a bondade acima de regras e autoridades.',
+        'Leal e Neutro': 'Prioriza ordem, código pessoal, tradição ou dever acima de bem e mal.',
+        'Neutro': 'Busca equilíbrio e evita extremos morais ou conflitos ideológicos.',
+        'Caótico e Neutro': 'Segue o próprio instinto e valoriza liberdade individual sem crueldade.',
+        'Leal e Mau': 'Usa regras, hierarquia e contratos para impor poder ou tirar vantagem.',
+        'Neutro e Mau': 'Age apenas em benefício próprio, sem lealdade nem escrúpulos.',
+        'Caótico e Mau': 'Impulso egoísta ou destrutivo, sem respeito por leis nem pela vida alheia.',
+    };
+
+    function descricaoAlinhamento(nome) {
+        return ALINHAMENTOS_DESC[nome] || '';
+    }
+
     function guiaClasse(nome) {
         return CLASSES_GUIA[nome] || {
             papel: 'Classe personalizada',
@@ -140,6 +156,8 @@ const ForjaAjuda = (() => {
     return Object.freeze({
         GLOSSARIO,
         CLASSES_GUIA,
+        ALINHAMENTOS_DESC,
+        descricaoAlinhamento,
         guiaClasse,
         abrirGlossario,
         botaoTermo,

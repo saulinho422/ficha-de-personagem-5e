@@ -44,7 +44,7 @@ test('toast reutiliza elemento, renova prazo e fecha pelo botão ou vencimento s
  w.mostrarToast('Primeira');
  frames.shift()();
  const toast=d.querySelector('#toast-notificacao'),antigo=[...timers.keys()][0];
- assert.equal(timers.get(antigo).prazo,3500);
+ assert.equal(timers.get(antigo).prazo,5500);
  w.mostrarToast('Segunda','sucesso');
  assert.equal(d.querySelector('#toast-notificacao'),toast);
  assert.equal(d.querySelectorAll('#toast-notificacao').length,1);
@@ -52,7 +52,7 @@ test('toast reutiliza elemento, renova prazo e fecha pelo botão ou vencimento s
  assert.equal(toast.querySelector('.toast-mensagem').textContent,'Segunda');
  assert.equal(timers.has(antigo),false);
  assert.equal(timers.size,1);
- assert.equal([...timers.values()][0].prazo,3500);
+ assert.equal([...timers.values()][0].prazo,5500);
  frames.shift()();
  toast.querySelector('button').click();
  assert.equal(timers.size,0);

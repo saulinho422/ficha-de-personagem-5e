@@ -304,7 +304,17 @@ function iniciarAplicacao() {
     try {
         console.log("Banco de dados conectado com sucesso!");
         carregarOpcoes();
-        document.getElementById('select-raca').addEventListener('change', carregarSubracas);
+        document.getElementById('nome-personagem').addEventListener('input', e => {
+            if (e.target.value.trim()) {
+                definirErroEtapa(1, '');
+                fecharToast();
+            }
+        });
+        document.getElementById('select-raca').addEventListener('change', () => {
+            carregarSubracas();
+            definirErroEtapa(2, '');
+            fecharToast();
+        });
         document.getElementById('select-subraca').addEventListener('change', () => {
             const val = document.getElementById('select-subraca').value;
             const radio = document.querySelector('input[name="usar-subraca"][value="' + (val ? 'sim' : 'nao') + '"]');
@@ -314,13 +324,28 @@ function iniciarAplicacao() {
         document.getElementById('select-classe').addEventListener('change', () => {
             carregarSubclasses();
             renderizarPericiasDaClasse();
+            definirErroEtapa(2, '');
+            fecharToast();
+        });
+        document.getElementById('select-subclasse').addEventListener('change', () => {
+            definirErroEtapa(2, '');
+            fecharToast();
+        });
+        document.getElementById('select-alinhamento').addEventListener('change', () => {
+            definirErroEtapa(5, '');
+            fecharToast();
+            atualizarResumoAlinhamento();
         });
         const selAnt = document.getElementById('select-antecedente');
         const inpNiv = document.getElementById('nivel-personagem');
         const guardarPrevio = el => { el.dataset.anterior = el.value; };
         selAnt.addEventListener('focus', () => guardarPrevio(selAnt));
         selAnt.addEventListener('pointerdown', () => guardarPrevio(selAnt));
-        selAnt.addEventListener('change', () => confirmarMudancaWiz(selAnt, 'antecedente', atualizarResumoAntecedente));
+        selAnt.addEventListener('change', () => {
+            definirErroEtapa(5, '');
+            fecharToast();
+            confirmarMudancaWiz(selAnt, 'antecedente', atualizarResumoAntecedente);
+        });
         inpNiv.addEventListener('focus', () => guardarPrevio(inpNiv));
         inpNiv.addEventListener('pointerdown', () => guardarPrevio(inpNiv));
         inpNiv.addEventListener('change', () => confirmarMudancaWiz(inpNiv, 'nivel', () => {
@@ -357,26 +382,45 @@ window.onload = function() {
     }
 };
 
+function descricaoOpcaoAntecedente(antecedente, dados) {
+    const per = Array.isArray(dados.pericias) && dados.pericias.length
+        ? 'Perícias: ' + dados.pericias.join(', ')
+        : (antecedente === 'Personalizado' ? 'Perícias: 2 à escolha' : 'Perícias: livre');
+    const fer = Array.isArray(dados.ferramentas) && dados.ferramentas.length
+        ? 'Ferramentas: ' + dados.ferramentas.join(', ')
+        : '';
+    return [per, fer].filter(Boolean).join(' · ');
+}
+
 function carregarOpcoes() {
     const selectRaca = document.getElementById('select-raca');
     const selectClasse = document.getElementById('select-classe');
     const selectAntecedente = document.getElementById('select-antecedente');
 
     for (let raca in bancoDnD.racas) {
-        let opcao = document.createElement('option'); 
+        let opcao = document.createElement('option');
         opcao.value = raca; opcao.text = raca;
         selectRaca.appendChild(opcao);
     }
     for (let classe in bancoDnD.classes) {
-        let opcao = document.createElement('option'); 
+        let opcao = document.createElement('option');
         opcao.value = classe; opcao.text = classe;
         selectClasse.appendChild(opcao);
     }
     for (let antecedente in (bancoDnD.antecedentes || {})) {
+        const dados = bancoDnD.antecedentes[antecedente] || {};
         let opcao = document.createElement('option');
         opcao.value = antecedente;
         opcao.text = formatarNomeAntecedente(antecedente);
+        opcao.dataset.descricao = descricaoOpcaoAntecedente(antecedente, dados);
         selectAntecedente.appendChild(opcao);
+    }
+    const selAlin = document.getElementById('select-alinhamento');
+    if (selAlin && typeof ForjaAjuda !== 'undefined') {
+        [...selAlin.options].forEach(o => {
+            const d = o.value ? ForjaAjuda.descricaoAlinhamento?.(o.value) : '';
+            if (d) o.dataset.descricao = d;
+        });
     }
 }
 
@@ -427,6 +471,9 @@ function iniciarPersonagem(restaurando = false) {
         return false;
     }
     if (!validarPericiasDaClasse(restaurando)) return false;
+    if (!restaurando && (detalhesFicha.escolhas.criacaoNova || (!equipamentoPersonagem.armadura && !ataquesPersonagem.length && detalhesFicha.kitAplicado))) {
+        equiparEGerarAtaquesDoKit();
+    }
     if (!restaurando && detalhesFicha.escolhas.criacaoNova) {
         recursosPersonagem.pvAtual = null;
         delete detalhesFicha.escolhas.criacaoNova;
@@ -448,6 +495,10 @@ function iniciarPersonagem(restaurando = false) {
     document.getElementById('display-proficiencia').textContent = '+' + obterBonusProficiencia();
     recalcularFicha();
     mudarAba('pagina-1');
+    if (!restaurando && typeof ForjaInterface !== 'undefined') {
+        ForjaInterface.sincronizarRotaHash?.('#/personagem/' + encodeURIComponent(detalhesFicha.id) + '/ficha');
+        ForjaInterface.atualizarAcoesBarra?.();
+    }
     salvarEstado();
     if (!restaurando && !salvamentoBloqueado && typeof ForjaColecao !== 'undefined') {
         try { ForjaColecao.guardar(window.localStorage, capturarEstado()); }
@@ -1072,7 +1123,7 @@ function salvarItemPersonalizado(evento) {
         id: novoId('item'),
         nome,
         peso,
-        pesoOriginal: peso.toFixed(2).replace('.', ',') + ' kg',
+        pesoOriginal: ForjaRegras.formatarNumero(peso, 1) + ' kg',
         quantidade: 1,
         personalizado: true,
         tipoPersonalizado: tipo,
@@ -1183,7 +1234,7 @@ function atualizarInventario() {
         div.innerHTML = `
             <span class="item-inventario-texto">
                 <b>${item.quantidade}× ${escaparHtml(item.nome)}</b>
-                <small>${escaparHtml(item.pesoOriginal || (item.peso + ' kg'))}${detalhes ? ' · ' + escaparHtml(detalhes) : ''}</small>
+                <small>${escaparHtml(ForjaRegras.formatarNumero(item.peso, 1) + ' kg')}${detalhes ? ' · ' + escaparHtml(detalhes) : ''}</small>
             </span>
             <span class="item-inventario-acoes">${botaoEquipamento(item, index)}<button class="btn-remover" onclick="removerDoInventario(${index})" title="Remover" aria-label="Remover ${escaparHtml(item.nome)}">&times;</button></span>
         `;
@@ -1344,6 +1395,7 @@ function restaurarEstado() {
             if (campo) campo.checked = true;
         });
         atualizarContadorPericias();
+        atualizarResumoAlinhamento();
         atualizarResumoAntecedente();
         for (const [campo, original] of [['select-raca', estado.raca], ['select-classe', estado.classe], ['select-antecedente', candidato]]) {
             if (original && document.getElementById(campo).value !== original) throw new Error('Registro não reconhecido: ' + original);
@@ -1378,21 +1430,51 @@ function rolarTopoCriacao() {
     if (document.body) document.body.scrollTop = 0;
 }
 
+function atualizarPassoStepper(passo, estado) {
+    const n = Number(passo.dataset.passo);
+    const naoAplicavel = n === 8 && !estado.temMagias;
+    const atual = n === estado.etapaValida;
+    const concluida = !naoAplicavel && !atual && (n < estado.etapaValida || n <= estado.maxVisitada);
+    const futura = !naoAplicavel && !atual && !concluida;
+    passo.classList.toggle('ativo', atual || concluida);
+    passo.classList.toggle('atual', atual);
+    passo.classList.toggle('concluida', concluida);
+    passo.classList.toggle('futura', futura);
+    passo.classList.toggle('nao-aplicavel', naoAplicavel);
+    if (passo.tagName === 'BUTTON') passo.disabled = naoAplicavel || futura;
+    const numEl = passo.querySelector('span');
+    if (numEl) numEl.textContent = naoAplicavel ? '—' : (concluida ? '✓' : String(n));
+    if (naoAplicavel) passo.title = 'Não se aplica a esta classe neste nível';
+    else passo.removeAttribute('title');
+    if (atual) passo.setAttribute('aria-current', 'step');
+    else passo.removeAttribute('aria-current');
+}
+
 function mostrarEtapa(numero) {
-    const etapaValida = Math.min(9, Math.max(1, Number(numero) || 1));
+    const temMagias = typeof ForjaInterface === 'undefined' || !ForjaInterface.temMagiasNaCriacao || ForjaInterface.temMagiasNaCriacao();
+    const raw = Math.min(9, Math.max(1, Number(numero) || 1));
+    const anterior = Number(document.querySelector('.passo-indicador[aria-current="step"]')?.dataset.passo || 1);
+    const etapaValida = (raw === 8 && !temMagias) ? (anterior >= 9 ? 7 : 9) : raw;
     if (!restaurandoEstado && detalhesFicha?.escolhas) {
         detalhesFicha.escolhas.etapaAtual = etapaValida;
+        detalhesFicha.escolhas.etapaMaximaVisitada = Math.max(Number(detalhesFicha.escolhas.etapaMaximaVisitada) || 1, etapaValida);
     }
-    const anterior = Number(document.querySelector('.passo-indicador[aria-current="step"]')?.dataset.passo || 1);
+    if (!restaurandoEstado && etapaValida !== anterior) {
+        if (typeof fecharToast === 'function') fecharToast();
+        [1, 2, 3, 4, 5].forEach(n => definirErroEtapa(n, ''));
+    }
+    if (etapaValida === 4) renderizarPericiasDaClasse();
+    const maxVisitada = document.getElementById('ficha-completa')?.style.display === 'block'
+        ? 9
+        : Math.max(Number(detalhesFicha?.escolhas?.etapaMaximaVisitada) || 1, etapaValida);
     document.querySelectorAll('.etapa-criacao').forEach(etapa => etapa.classList.toggle('ativa', Number(etapa.dataset.etapa) === etapaValida));
-    document.querySelectorAll('.passo-indicador').forEach(passo => {
-        passo.classList.toggle('ativo', Number(passo.dataset.passo) <= etapaValida);
-        if (Number(passo.dataset.passo) === etapaValida) passo.setAttribute('aria-current', 'step');
-        else passo.removeAttribute('aria-current');
-    });
+    document.querySelectorAll('.passo-indicador').forEach(passo => atualizarPassoStepper(passo, { temMagias, etapaValida, maxVisitada }));
     const progresso = document.querySelector('.progresso-criacao');
-    const atual = progresso.querySelector('[aria-current="step"]');
-    if (atual && progresso.scrollWidth > progresso.clientWidth) progresso.scrollLeft = atual.offsetLeft - progresso.offsetLeft;
+    const atualEl = progresso.querySelector('[aria-current="step"]');
+    if (atualEl && progresso.scrollWidth > progresso.clientWidth) progresso.scrollLeft = atualEl.offsetLeft - progresso.offsetLeft;
+    if (!restaurandoEstado && typeof ForjaInterface !== 'undefined' && document.getElementById('criacao-rapida')?.style.display !== 'none' && !document.body.classList.contains('modo-hub')) {
+        ForjaInterface.sincronizarRotaHash?.('#/criacao/etapa-' + etapaValida);
+    }
     rolarTopoCriacao();
     ForjaTransicoes.mostrar(document.querySelector('.etapa-criacao.ativa'), {direcao: etapaValida < anterior ? -1 : 1});
 }
@@ -1505,6 +1587,15 @@ function confirmarMudancaWiz(elSelect, campo, aplicarDepois) {
         onFecharDialogo: () => ForjaInterface.fecharAjuda?.(),
     });
     if (!aberto) aplicarDepois();
+}
+
+function atualizarResumoAlinhamento() {
+    const val = document.getElementById('select-alinhamento')?.value || '';
+    const box = document.getElementById('resumo-alinhamento');
+    if (!box) return;
+    const desc = typeof ForjaAjuda !== 'undefined' ? ForjaAjuda.descricaoAlinhamento?.(val) || '' : '';
+    box.textContent = desc;
+    box.hidden = !desc;
 }
 
 function atualizarResumoAntecedente() {
@@ -1891,6 +1982,8 @@ function renderizarPericiasDaClasse() {
         : 'Selecione uma classe na etapa anterior.';
     document.getElementById('limite-pericias').textContent = config.quantidade;
 
+    const calcAttrs = ForjaRegras.atributos(contextoDaFicha(), bancoDnD);
+    const profBonus = obterBonusProficiencia();
     config.opcoes.forEach((nome, idx) => {
         const item = document.createElement('div');
         item.className = 'opcao-pericia';
@@ -1905,7 +1998,19 @@ function renderizarPericiasDaClasse() {
         const texto = document.createElement('span');
         texto.textContent = nome;
         label.append(input, texto);
-        item.append(label);
+        const sig = String(bancoDnD.pericias[nome] || '').toLowerCase();
+        const sigLabel = sig.toUpperCase();
+        const mod = calcAttrs.modificadores[sig] || 0;
+        const meta = document.createElement('span');
+        meta.id = 'forja-pericia-meta-' + idx;
+        meta.className = 'forja-pericia-meta';
+        const atualizarBonus = () => {
+            const total = mod + (input.checked ? profBonus : 0);
+            meta.textContent = '(' + sigLabel + ') ' + formatarBonus(total);
+        };
+        atualizarBonus();
+        input.setAttribute('aria-describedby', meta.id);
+        item.append(label, meta);
         if (recomendadas.has(nome)) {
             const rec = document.createElement('small');
             rec.className = 'forja-badge-rec';
@@ -1916,12 +2021,14 @@ function renderizarPericiasDaClasse() {
         item.classList.toggle('selecionada', input.checked);
         input.addEventListener('change', () => {
             definirErroEtapa(4, '');
+            if (typeof fecharToast === 'function') fecharToast();
             const selecionadas = obterPericiasSelecionadas();
             if (input.checked && selecionadas.length > config.quantidade) {
                 input.checked = false;
                 mostrarToast('Você pode escolher somente ' + config.quantidade + ' perícia(s) para esta classe.');
             }
             item.classList.toggle('selecionada', input.checked);
+            atualizarBonus();
             atualizarContadorPericias();
             salvarEstado();
         });
@@ -1976,6 +2083,48 @@ function listarArmasBanco(incluirPersonalizadas = true) {
             .forEach(item => armas.push({ nome: item.nome, ...(item.dadosPersonalizados || {}), personalizada: true }));
     }
     return armas;
+}
+
+function pontuacaoArmaduraCandidata(item, arm, profs) {
+    const prof = ForjaRegras.proficienteNaArmadura(arm, profs.armadura) ? 1000 : 0;
+    const kit = item.origemKit === 'kit-inicial' ? 100 : 0;
+    return prof + kit + (parseInt(arm.ca, 10) || 0);
+}
+
+function selecionarArmaduraEEscudoDoKit(itensKit, profs) {
+    if (!equipamentoPersonagem.armadura) {
+        const candidatas = itensKit.map(item => ({ item, arm: localizarArmadura(item.nome) }))
+            .filter(x => x.arm && x.arm.subtipo !== 'escudo')
+            .sort((a, b) => pontuacaoArmaduraCandidata(b.item, b.arm, profs) - pontuacaoArmaduraCandidata(a.item, a.arm, profs));
+        if (candidatas[0]) equipamentoPersonagem.armadura = candidatas[0].item.id;
+    }
+    if (!equipamentoPersonagem.escudo) {
+        const escudo = itensKit.find(item => localizarArmadura(item.nome)?.subtipo === 'escudo');
+        if (escudo) equipamentoPersonagem.escudo = escudo.id;
+    }
+}
+
+function atributoPadraoArma(arma, mods) {
+    if (arma.acuidade) return mods.des > mods.for ? 'destreza' : 'forca';
+    return arma.atributoPadrao || 'forca';
+}
+
+function equiparEGerarAtaquesDoKit() {
+    const ctx = contextoDaFicha();
+    const profs = ForjaRegras.proficiencias(ctx, bancoDnD);
+    const mods = ForjaRegras.atributos(ctx, bancoDnD).modificadores;
+    const itensKit = [...inventarioPersonagem].sort((a, b) => (b.origemKit === 'kit-inicial') - (a.origemKit === 'kit-inicial'));
+    selecionarArmaduraEEscudoDoKit(itensKit, profs);
+    const armasKit = itensKit.filter(item => item.origemKit === 'kit-inicial').map(item => ({ item, arma: obterArmaBanco(item.nome) })).filter(x => x.arma);
+    const armasPool = armasKit.length ? armasKit : itensKit.map(item => ({ item, arma: obterArmaBanco(item.nome) })).filter(x => x.arma);
+    detalhesFicha.equipados ??= { mao1: null, mao2: null, foco: null };
+    if (!detalhesFicha.equipados.mao1 && armasPool[0]) detalhesFicha.equipados.mao1 = armasPool[0].item.id;
+    const adicionadas = new Set(ataquesPersonagem.map(a => a.nomeArma));
+    for (const { arma } of armasPool) {
+        if (adicionadas.has(arma.nome)) continue;
+        adicionadas.add(arma.nome);
+        ataquesPersonagem.push({ id: novoId('ataque'), nomeArma: arma.nome, atributo: atributoPadraoArma(arma, mods), duasMaos: false });
+    }
 }
 
 function obterArmaBanco(nome) {
@@ -2348,6 +2497,13 @@ function todosOsTracos() {
     return [...obterTracosAutomaticos(), ...tracosPersonagem];
 }
 
+const SIGLAS_TIPO_TRACO = {
+    racial: 'R',
+    antecedente: 'A',
+    classe: 'C',
+    talento: 'T',
+};
+
 function renderizarTracos() {
     const lista = document.getElementById('lista-tracos');
     if (!lista) return;
@@ -2368,55 +2524,25 @@ function renderizarTracos() {
         item.className = 'item-traco' + (traco.expandido ? ' expandido' : '') + (traco.bloqueado ? ' bloqueado' : '') + (traco.automatico ? ' automatico' : '');
         item.dataset.id = traco.id;
 
-        const cabecalho = document.createElement('div');
-        cabecalho.className = 'item-traco-cabecalho';
-        cabecalho.setAttribute('role', 'button');
-        cabecalho.setAttribute('tabindex', '0');
-        cabecalho.setAttribute('aria-expanded', String(Boolean(traco.expandido)));
-        cabecalho.addEventListener('click', () => alternarTraco(traco.id));
-        cabecalho.addEventListener('keydown', evento => {
-            if (evento.key === 'Enter' || evento.key === ' ') {
-                evento.preventDefault();
-                alternarTraco(traco.id);
-            }
-        });
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'item-traco-cabecalho item-traco-toggle';
+        toggle.setAttribute('aria-expanded', String(Boolean(traco.expandido)));
+        toggle.addEventListener('click', () => alternarTraco(traco.id));
+
+        const badge = document.createElement('span');
+        badge.className = 'etiqueta-traco-mini tipo-' + traco.tipo;
+        badge.textContent = (SIGLAS_TIPO_TRACO[traco.tipo] || '?') + ' · ' + (ROTULOS_TIPO_TRACO[traco.tipo] || traco.tipo);
 
         const nome = document.createElement('strong');
         nome.textContent = traco.nome;
 
-        const acoes = document.createElement('div');
-        acoes.className = 'acoes-traco';
-
-        const editar = document.createElement('button');
-        editar.type = 'button';
-        editar.className = 'btn-acao-traco btn-editar-traco';
-        editar.title = traco.automatico ? 'Habilidade automática' : (traco.bloqueado ? 'Habilidade trancada' : 'Editar habilidade');
-        editar.setAttribute('aria-label', editar.title);
-        editar.textContent = '✎';
-        editar.disabled = traco.bloqueado;
-        editar.addEventListener('click', evento => {
-            evento.stopPropagation();
-            abrirModalTraco(traco.id);
-        });
-
-        const bloquear = document.createElement('button');
-        bloquear.type = 'button';
-        bloquear.className = 'btn-acao-traco btn-bloquear-traco';
-        bloquear.title = traco.automatico ? 'Habilidade automática protegida' : (traco.bloqueado ? 'Destrancar habilidade' : 'Trancar habilidade');
-        bloquear.setAttribute('aria-label', bloquear.title);
-        bloquear.textContent = traco.bloqueado ? '🔒' : '🔓';
-        bloquear.classList.toggle('automatico', Boolean(traco.automatico));
-        bloquear.addEventListener('click', evento => {
-            evento.stopPropagation();
-            alternarBloqueioTraco(traco.id);
-        });
-
         const seta = document.createElement('span');
         seta.className = 'seta-traco';
+        seta.setAttribute('aria-hidden', 'true');
         seta.textContent = '⌄';
 
-        acoes.append(editar, bloquear);
-        cabecalho.append(nome, acoes, seta);
+        toggle.append(badge, nome, seta);
 
         const detalhes = document.createElement('div');
         detalhes.className = 'detalhes-traco';
@@ -2441,7 +2567,25 @@ function renderizarTracos() {
         }
         detalhes.append(descricao);
 
-        item.append(cabecalho, detalhes);
+        if (!traco.automatico) {
+            const acoes = document.createElement('div');
+            acoes.className = 'acoes-traco-detalhe';
+            const editar = document.createElement('button');
+            editar.type = 'button';
+            editar.className = 'btn-secundario btn-acao-traco';
+            editar.textContent = traco.bloqueado ? 'Trancada' : 'Editar';
+            editar.disabled = traco.bloqueado;
+            editar.addEventListener('click', () => abrirModalTraco(traco.id));
+            const bloquear = document.createElement('button');
+            bloquear.type = 'button';
+            bloquear.className = 'btn-secundario btn-acao-traco';
+            bloquear.textContent = traco.bloqueado ? 'Destrancar' : 'Trancar';
+            bloquear.addEventListener('click', () => alternarBloqueioTraco(traco.id));
+            acoes.append(editar, bloquear);
+            detalhes.append(acoes);
+        }
+
+        item.append(toggle, detalhes);
         lista.appendChild(item);
     });
 }

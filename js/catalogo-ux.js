@@ -44,8 +44,8 @@ const ForjaCatalogoUX = (() => {
     function pillsRaca(nome, dado) {
         const pills = el('div', { class: 'forja-origem-pills' },
             ...formatarBonusRaca(nome, dado).map(b => el('span', { class: 'forja-origem-pill destaque' }, b)));
-        if (dado.deslocamento) pills.append(el('span', { class: 'forja-origem-pill' }, dado.deslocamento + ' m'));
-        if (dado.idiomas?.length) pills.append(el('span', { class: 'forja-origem-pill' }, dado.idiomas.join(', ')));
+        if (dado.deslocamento) pills.append(el('span', { class: 'forja-origem-pill' }, 'Desloc. ' + dado.deslocamento + ' m'));
+        if (dado.idiomas?.length) pills.append(el('span', { class: 'forja-origem-pill' }, 'Idiomas: ' + dado.idiomas.join(', ')));
         return pills;
     }
 
@@ -54,7 +54,7 @@ const ForjaCatalogoUX = (() => {
             el('div', { class: 'forja-origem-traco-item' }, el('strong', {}, t), el('span', {}, dado.descricoesCaracteristicas?.[t] || '')));
         if (!tracos.length) return null;
         return el('details', { class: 'forja-detalhes forja-catalogo-detalhes' },
-            el('summary', {}, 'Ver ' + tracos.length + ' traços raciais'),
+            el('summary', {}, 'Ver ' + tracos.length + (tracos.length === 1 ? ' traço racial' : ' traços raciais')),
             el('div', { class: 'forja-origem-tracos-lista' }, ...tracos));
     }
 
@@ -67,22 +67,25 @@ const ForjaCatalogoUX = (() => {
         }, rotulo);
     }
 
+    function cliqueCard(e, fn) {
+        if (!e.target?.closest?.('button, details, summary, a, input, select')) fn();
+    }
+
     function cardRaca({ nome, dado, atual, ehSubraca, comparando, onComparar, onSelecionar, quadroFn }) {
         const desc = ehSubraca ? (OP().descricoesSubracas?.[nome] || dado.descricao) : dado.descricao;
         const selecionado = atual === nome;
-        const tipo = ehSubraca ? 'subracas' : 'racas';
         const btnComp = ehSubraca ? null : btnComparar({ ativo: comparando, rotulo: comparando ? '✓ Comparando' : 'Comparar', onClick: () => onComparar(nome) });
-        const btnTxt = selecionado ? '✓ Selecionado: ' + nome : 'Escolher ' + nome;
+        const btnTxt = selecionado ? '✓ Selecionado' : 'Escolher';
 
-        return el('article', { class: 'forja-origem-catalogo-card' + (selecionado ? ' selecionado' : '') },
-            quadroArte(tipo, nome, ehSubraca ? 'Sub-raça' : 'Raça', quadroFn),
+        return el('article', { class: 'forja-origem-catalogo-card clicavel' + (selecionado ? ' selecionado' : ''), onclick: e => cliqueCard(e, () => onSelecionar(nome)) },
+            quadroArte(ehSubraca ? 'subracas' : 'racas', nome, '', quadroFn),
             el('div', { class: 'forja-origem-card-corpo' },
                 el('h3', {}, nome),
                 el('p', { class: 'forja-origem-card-desc' }, desc || ''),
                 pillsRaca(nome, dado),
                 detalhesRaca(dado),
                 el('div', { class: 'forja-catalogo-card-acoes' },
-                    el('button', { type: 'button', class: 'btn-secundario forja-acao-principal forja-origem-card-btn', role: 'option', 'aria-label': nome, 'aria-selected': String(selecionado), onclick: () => onSelecionar(nome) }, btnTxt),
+                    el('button', { type: 'button', class: 'btn-secundario forja-origem-card-btn' + (selecionado ? ' selecionado' : ''), role: 'option', 'aria-label': nome, 'aria-selected': String(selecionado), onclick: () => onSelecionar(nome) }, btnTxt),
                     btnComp)));
     }
 
@@ -100,14 +103,14 @@ const ForjaCatalogoUX = (() => {
         const selecionado = atual === nome;
         const desc = OP().descricoesClasses?.[nome] || guia.estilo;
         const attrsTxt = guia.atributos.slice(0, 2).join(', ') || 'Livre';
-        const btnEsc = selecionado ? '✓ Selecionado: ' + nome : 'Escolher ' + nome;
+        const btnEsc = selecionado ? '✓ Selecionado' : 'Escolher';
 
-        return el('article', { class: 'forja-origem-catalogo-card' + (selecionado ? ' selecionado' : '') },
-            quadroArte('classes', nome, 'Classe · d' + dado.dadoVida, quadroFn),
+        return el('article', { class: 'forja-origem-catalogo-card clicavel' + (selecionado ? ' selecionado' : ''), onclick: e => cliqueCard(e, () => onSelecionar(nome)) },
+            quadroArte('classes', nome, 'd' + dado.dadoVida, quadroFn),
             el('div', { class: 'forja-origem-card-corpo' },
                 el('div', { class: 'forja-origem-pills' },
                     el('span', { class: 'forja-origem-pill destaque' }, guia.papel),
-                    el('span', { class: 'forja-origem-pill' }, 'Complexidade (editorial): ' + guia.complexidade)),
+                    el('span', { class: 'forja-origem-pill' }, 'Complexidade: ' + guia.complexidade)),
                 el('h3', {}, nome),
                 el('p', { class: 'forja-origem-card-desc' }, desc),
                 el('div', { class: 'forja-classe-metricas' },
@@ -115,19 +118,19 @@ const ForjaCatalogoUX = (() => {
                     el('div', { class: 'forja-classe-metrica' }, el('small', {}, 'Atributos recomendados'), el('strong', {}, attrsTxt))),
                 detalhesClasse(guia, dado),
                 el('div', { class: 'forja-catalogo-card-acoes' },
-                    el('button', { type: 'button', class: 'btn-secundario forja-acao-principal forja-origem-card-btn', role: 'option', 'aria-label': nome, 'aria-selected': String(selecionado), onclick: () => onSelecionar(nome) }, btnEsc),
+                    el('button', { type: 'button', class: 'btn-secundario forja-origem-card-btn' + (selecionado ? ' selecionado' : ''), role: 'option', 'aria-label': nome, 'aria-selected': String(selecionado), onclick: () => onSelecionar(nome) }, btnEsc),
                     btnComparar({ ativo: comparando, rotulo: comparando ? '✓ Comparando' : 'Comparar', onClick: () => onComparar(nome) }))));
     }
 
     function cardSubclasse({ nome, classeAtual, atual, onSelecionar, quadroFn }) {
         const nv = R().nivelSubclasse(classeAtual);
         const desc = OP().descricoesSubclasses?.[nome] || ('Especialização de ' + classeAtual + '.');
-        return el('article', { class: 'forja-origem-catalogo-card' + (atual === nome ? ' selecionado' : '') },
-            quadroArte('subclasses', nome, classeAtual + ' · Nível ' + nv, quadroFn),
+        return el('article', { class: 'forja-origem-catalogo-card clicavel' + (atual === nome ? ' selecionado' : ''), onclick: e => cliqueCard(e, () => onSelecionar(nome)) },
+            quadroArte('subclasses', nome, classeAtual + ' · Nv ' + nv, quadroFn),
             el('div', { class: 'forja-origem-card-corpo' },
                 el('h3', {}, nome),
                 el('p', { class: 'forja-origem-card-desc' }, desc),
-                el('button', { type: 'button', class: 'btn-secundario forja-acao-principal forja-origem-card-btn', role: 'option', 'aria-label': nome, 'aria-selected': String(atual === nome), onclick: () => onSelecionar(nome) }, atual === nome ? '✓ Selecionado: ' + nome : 'Escolher ' + nome)));
+                el('button', { type: 'button', class: 'btn-secundario forja-origem-card-btn' + (atual === nome ? ' selecionado' : ''), role: 'option', 'aria-label': nome, 'aria-selected': String(atual === nome), onclick: () => onSelecionar(nome) }, atual === nome ? '✓ Selecionado' : 'Escolher')));
     }
 
     function tabelaComparacao(tipo, selecionados, banco) {

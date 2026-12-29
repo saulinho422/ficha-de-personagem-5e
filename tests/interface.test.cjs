@@ -44,7 +44,7 @@ test('catálogo customizado do Admin conclui criação com raça, sub-raça, cla
  assert.equal(ctxAttrs.car,12);
  assert.equal(ctxAttrs.for,11);
  assert.equal(ctxAttrs.sab,11);
- app.eval("detalhesFicha.escolhas.proficiencias={'idioma:raca:Aasimar':[]};detalhesFicha.metodoAtributos='padrao';['for','des','con','int','sab','car'].forEach((s,i)=>document.getElementById('attr-'+s).value=[15,14,13,12,10,8][i]);[...document.querySelectorAll('#forja-criacao-kit button')].find(b=>b.textContent.includes('Adicionar equipamento')).click();ForjaInterface.renderizar();");
+ app.eval("detalhesFicha.escolhas.proficiencias={'idioma:raca:Aasimar':[]};detalhesFicha.metodoAtributos='padrao';['for','des','con','int','sab','car'].forEach((s,i)=>document.getElementById('attr-'+s).value=[15,14,13,12,10,8][i]);[...document.querySelectorAll('#forja-criacao-kit button')].find(b=>b.textContent.includes('Usar kit inicial')).click();ForjaInterface.renderizar();");
  const pendentes=JSON.parse(app.eval('JSON.stringify(ForjaInterface.pendencias().map(x=>x.mensagem))'));
  assert.deepEqual(pendentes,[]);
  assert.equal(app.eval('iniciarPersonagem()'),true);

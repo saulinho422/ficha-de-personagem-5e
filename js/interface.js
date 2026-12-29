@@ -31,6 +31,20 @@ function formatarBonusRaca(nome,dado){
  if(nome==='Meio-Elfo')res.push('+1 em outros dois atributos');
  return res;
 }
+function iconeOrigem(categoria){
+ const caminhos={
+  racas:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
+  classes:'M14.5 3.5 20.5 9.5M18 6 7 17l-3 3 3-3 1.5 1.5M12 19l-7-7',
+  subracas:'M12 3 4 7v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7l-8-4Z',
+  subclasses:'m12 3 2.6 5.4L20.5 9l-4.3 4.2 1 5.9L12 16.3l-5.2 2.8 1-5.9L3.5 9l5.9-.6L12 3Z',
+ };
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ for(const [k,v]of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',class:'forja-origem-svg'}))svg.setAttribute(k,v);
+ const path=document.createElementNS(svg.namespaceURI,'path');
+ path.setAttribute('d',caminhos[categoria]||caminhos.subclasses);
+ svg.append(path);
+ return svg;
+}
 function quadroArteOrigem(categoria,nome,subtitulo=''){
  const url=O.imagensOrigem?.[categoria]?.[nome]||'';
  const wrap=el('div',{class:'forja-origem-card-midia'+(url?' com-imagem':' forja-origem-emblema-fundo')});
@@ -39,29 +53,31 @@ function quadroArteOrigem(categoria,nome,subtitulo=''){
   const est=ForjaCatalogo.estiloImagem?.(O.posicoesOrigem?.[categoria]?.[nome]);
   if(est)Object.assign(img.style,est);
   wrap.append(img);
- }else wrap.append(el('div',{class:'forja-origem-card-placeholder','aria-hidden':'true'},el('span',{class:'forja-origem-emblema-sigla'},(nome||'✦').trim().slice(0,1).toUpperCase())));
+ }else wrap.append(el('div',{class:'forja-origem-card-placeholder','aria-hidden':'true'},iconeOrigem(categoria)));
  if(subtitulo)wrap.append(el('span',{class:'forja-origem-card-tag'},subtitulo));
  return wrap;
 }
 function perguntarHumanoVariante(){
+ const jaVariante=!!detalhesFicha.opcoes.humanoVariante;
+ const radioPadrao=el('input',{type:'radio',name:'escolha-humano-variante',value:'padrao',checked:!jaVariante});
+ const radioVariante=el('input',{type:'radio',name:'escolha-humano-variante',value:'variante',checked:jaVariante});
+ const syncSel=()=>{
+  radioPadrao.closest('label')?.classList.toggle('selecionado',radioPadrao.checked);
+  radioVariante.closest('label')?.classList.toggle('selecionado',radioVariante.checked);
+ };
+ [radioPadrao,radioVariante].forEach(r=>r.addEventListener('change',syncSel));
  const corpo=el('div',{class:'forja-confirmacao forja-modal-humano-variante'},
-  el('p',{class:'forja-dialogo-descricao'},'Você escolheu a raça Humano. Deseja ativar a regra opcional de Humano Variante do Livro do Jogador?'),
-  el('div',{class:'forja-variante-comparacao'},
-   el('div',{class:'forja-variante-opcao'},el('strong',{},'Humano Variante (Sim)'),el('p',{},'Recebe +1 em dois atributos à escolha, proficiência em 1 perícia adicional e 1 talento já no 1º nível.')),
-   el('div',{class:'forja-variante-opcao'},el('strong',{},'Humano Padrão (Não)'),el('p',{},'Recebe +1 em todos os seis atributos (Força, Destreza, Constituição, Inteligência, Sabedoria e Carisma).'))
+  el('p',{class:'forja-dialogo-descricao'},'Escolha qual versão de Humano deseja usar (Livro do Jogador 2014):'),
+  el('div',{class:'forja-variante-comparacao',role:'radiogroup','aria-label':'Versão de Humano'},
+   el('label',{class:'forja-variante-opcao'+(!jaVariante?' selecionado':'')},radioPadrao,el('div',{},el('div',{class:'forja-variante-topo'},el('strong',{},'Humano Padrão'),el('span',{class:'forja-variante-badge'},'Selecionado')),el('p',{},'Recebe +1 em todos os seis atributos (Força, Destreza, Constituição, Inteligência, Sabedoria e Carisma).'))),
+   el('label',{class:'forja-variante-opcao'+(jaVariante?' selecionado':'')},radioVariante,el('div',{},el('div',{class:'forja-variante-topo'},el('strong',{},'Humano Variante'),el('span',{class:'forja-variante-badge'},'Selecionado')),el('p',{},'Recebe +1 em dois atributos à escolha, proficiência em 1 perícia adicional e 1 talento já no 1º nível.')))
   ),
   el('div',{class:'forja-dialogo-acoes'},
-   botao('Não, usar Humano padrão',()=>{
-    detalhesFicha.opcoes.humanoVariante=false;
-    $('select-raca').value='Humano';
-    $('select-raca').dispatchEvent(new Event('change',{bubbles:true}));
-    fecharDialogo();
-    if($('select-classe').value)parteOrigem=2;
-    aplicar();
-   }),
-   botao('Sim, ativar Humano Variante',()=>{
-    detalhesFicha.opcoes.humanoVariante=true;
-    $('select-raca').value='Humano Variante';
+   botao('Cancelar',fecharDialogo),
+   botao('Confirmar escolha',()=>{
+    const usarVar=radioVariante.checked;
+    detalhesFicha.opcoes.humanoVariante=usarVar;
+    $('select-raca').value=usarVar?'Humano Variante':'Humano';
     $('select-raca').dispatchEvent(new Event('change',{bubbles:true}));
     fecharDialogo();
     if($('select-classe').value)parteOrigem=2;
@@ -69,7 +85,7 @@ function perguntarHumanoVariante(){
    },{class:'btn-secundario forja-acao-principal'})
   )
  );
- abrirDialogo('Ativar Humano Variante?',corpo,'humano-variante');
+ abrirDialogo('Escolha a versão de Humano',corpo,'humano-variante');
 }
 function limparDependentesOrigem(tipo,novoValor){
  if(tipo==='raca'){
@@ -125,32 +141,27 @@ function renderOrigem(){
  const grade=el('div',{class:'forja-origem-dupla'});
  if(parteOrigem===1){
   const dadoRaca=bancoDnD.racas[c.raca];
-  const cardRaca=el('article',{class:'forja-origem-escolha-card'+(c.raca?' preenchido':'')},
-   quadroArteOrigem('racas',c.raca||racaBase,'Parte 1 · Raça'),
+  const nTracos=(dadoRaca?.caracteristicas||[]).length;
+  const cardRaca=el('article',{class:'forja-origem-escolha-card compacto'+(c.raca?' preenchido':'')},
+   quadroArteOrigem('racas',c.raca||racaBase,''),
    el('div',{class:'forja-origem-card-corpo'},
-    el('span',{class:'forja-origem-kicker'},c.raca?'Raça selecionada':'Ancestralidade'),
+    el('span',{class:'forja-origem-kicker'},c.raca?'Raça selecionada':'Raça · Ancestralidade'),
     el('h4',{},c.raca==='Humano Variante'?'Humano (Variante)':(c.raca||'Escolha sua Raça')),
-    el('p',{},dadoRaca?dadoRaca.descricao:'Clique para abrir o catálogo de raças com descrição, bônus de atributos e habilidades raciais.'),
-    dadoRaca?el('div',{class:'forja-origem-pills'},...formatarBonusRaca(c.raca,dadoRaca).map(b=>el('span',{class:'forja-origem-pill destaque'},b)),el('span',{class:'forja-origem-pill'},(dadoRaca.caracteristicas||[]).length+' habilidades raciais')):null,
+    dadoRaca?el('div',{class:'forja-origem-pills'},...formatarBonusRaca(c.raca,dadoRaca).map(b=>el('span',{class:'forja-origem-pill destaque'},b)),el('span',{class:'forja-origem-pill'},nTracos+(nTracos===1?' traço racial':' traços raciais'))):el('ul',{class:'forja-origem-beneficios'},el('li',{},'Bônus iniciais nos atributos'),el('li',{},'Deslocamento e sentidos'),el('li',{},'Idiomas e traços raciais')),
     el('div',{class:'forja-origem-card-acoes'},
      botao(c.raca?'Trocar Raça':'Escolher Raça',()=>abrirCatalogoOrigem('raca'),{id:'forja-btn-origem-raca',class:'btn-secundario forja-acao-principal','aria-label':'Escolher Raça: '+(c.raca||'Selecionar')}),
-     ['Humano','Humano Variante'].includes(c.raca)?botao(c.raca==='Humano Variante'?'Variante: Ativo':'Ativar Humano Variante?',perguntarHumanoVariante):null
+     ['Humano','Humano Variante'].includes(c.raca)?botao(c.raca==='Humano Variante'?'Trocar variante':'Humano Variante',perguntarHumanoVariante):null
     )
    )
   );
   const dadoClasse=bancoDnD.classes[c.classe];
   const salvas=dadoClasse?(dadoClasse.proficienciasSalvaguarda||[]).map(s=>NOMES_ATRIBUTOS[s]||s).join(' e '):'';
-  const cardClasse=el('article',{class:'forja-origem-escolha-card'+(c.classe?' preenchido':'')},
-   quadroArteOrigem('classes',c.classe,'Parte 1 · Classe'),
+  const cardClasse=el('article',{class:'forja-origem-escolha-card compacto'+(c.classe?' preenchido':'')},
+   quadroArteOrigem('classes',c.classe,''),
    el('div',{class:'forja-origem-card-corpo'},
-    el('span',{class:'forja-origem-kicker'},c.classe?'Classe selecionada':'Vocação de combate e magia'),
+    el('span',{class:'forja-origem-kicker'},c.classe?'Classe selecionada':'Classe · Vocação'),
     el('h4',{},c.classe||'Escolha sua Classe'),
-    el('p',{},c.classe?(O.descricoesClasses?.[c.classe]||''):'Clique para abrir o catálogo de classes com descrição, Dado de Vida e Salvaguardas.'),
-    dadoClasse?el('div',{class:'forja-classe-metricas'},
-     el('div',{class:'forja-classe-metrica'},el('small',{},'Dado de Vida'),el('strong',{},'d'+dadoClasse.dadoVida)),
-     el('div',{class:'forja-classe-metrica'},el('small',{},'Salvaguardas'),el('strong',{},salvas))
-    ):null,
-    dadoClasse&&typeof ForjaAjuda!=='undefined'?el('p',{class:'forja-nota'},'Atributos recomendados: '+ForjaAjuda.guiaClasse(c.classe).atributos.join(', ')+' · Complexidade (editorial): '+ForjaAjuda.guiaClasse(c.classe).complexidade):null,
+    dadoClasse?el('div',{class:'forja-origem-pills'},el('span',{class:'forja-origem-pill destaque'},'Dado d'+dadoClasse.dadoVida),el('span',{class:'forja-origem-pill'},'Salvaguardas: '+salvas),typeof ForjaAjuda!=='undefined'?el('span',{class:'forja-origem-pill'},'Foco: '+ForjaAjuda.guiaClasse(c.classe).atributos.slice(0,2).join(', ')):null):el('ul',{class:'forja-origem-beneficios'},el('li',{},'Dado de Vida (d6 a d12) e salvaguardas'),el('li',{},'Armas, armaduras e perícias'),el('li',{},'Habilidades de combate ou magia')),
     el('div',{class:'forja-origem-card-acoes'},
      botao(c.classe?'Trocar Classe':'Escolher Classe',()=>abrirCatalogoOrigem('classe'),{id:'forja-btn-origem-classe',class:'btn-secundario forja-acao-principal','aria-label':'Escolher Classe: '+(c.classe||'Selecionar')})
     )
@@ -162,33 +173,33 @@ function renderOrigem(){
   const subracas=bancoDnD.racas[racaBase]?.subracas||{};
   const temSubracas=Object.keys(subracas).length>0;
   const dadoSub=subracas[c.subraca];
-  const cardSubraca=el('article',{class:'forja-origem-escolha-card'+(c.subraca?' preenchido':'')},
-   quadroArteOrigem('subracas',c.subraca,'Opcional · Sub-raça'),
+  const cardSubraca=el('article',{class:'forja-origem-escolha-card compacto'+(c.subraca?' preenchido':'')},
+   quadroArteOrigem('subracas',c.subraca,''),
    el('div',{class:'forja-origem-card-corpo'},
-    el('span',{class:'forja-origem-kicker'},temSubracas?'Linhagem opcional':'Linhagem de '+(c.raca||'sua raça')),
+    el('span',{class:'forja-origem-kicker'},temSubracas?'Sub-raça (opcional)':'Linhagem de '+(c.raca||'sua raça')),
     el('h4',{},c.subraca||(temSubracas?'Sub-raça (Opcional)':['Humano','Humano Variante'].includes(c.raca)?c.raca:'Sem sub-raça adicional')),
-    el('p',{},dadoSub?(O.descricoesSubracas?.[c.subraca]||'Sub-raça selecionada.'):temSubracas?'A escolha de sub-raça é totalmente opcional. Clique para ver as sub-raças de '+racaBase+' ou prossiga sem sub-raça.':(['Humano','Humano Variante'].includes(c.raca)?'Humanos não possuem sub-raça, mas contam com a opção de Humano Variante.':'A raça '+c.raca+' possui linhagem única e não requer sub-raça.')),
+    el('p',{},dadoSub?(O.descricoesSubracas?.[c.subraca]||'Sub-raça selecionada.'):temSubracas?'Opcional: escolha uma linhagem de '+racaBase+' ou siga apenas com a raça base.':(['Humano','Humano Variante'].includes(c.raca)?'Humanos não têm sub-raça, mas oferecem a opção Humano Variante.':'A raça '+c.raca+' possui linhagem única.')),
     dadoSub?el('div',{class:'forja-origem-pills'},...formatarBonusRaca(c.subraca,dadoSub).map(b=>el('span',{class:'forja-origem-pill destaque'},b))):null,
     el('div',{class:'forja-origem-card-acoes'},
-     temSubracas?botao(c.subraca?'Trocar Sub-raça':'Escolher Sub-raça',()=>abrirCatalogoOrigem('subraca'),{id:'forja-btn-origem-subraca',class:'btn-secundario forja-acao-principal','aria-label':'Escolher Escolha a sub-raça: '+(c.subraca||'Opcional')}):null,
+     temSubracas?botao(c.subraca?'Trocar Sub-raça':'Escolher Sub-raça',()=>abrirCatalogoOrigem('subraca'),{id:'forja-btn-origem-subraca',class:'btn-secundario forja-acao-principal','aria-label':'Escolher Sub-raça: '+(c.subraca||'Opcional')}):null,
      temSubracas&&c.subraca?botao('Remover sub-raça',()=>selecionarOrigem('subraca','')):null,
-     ['Humano','Humano Variante'].includes(c.raca)?botao('Alterar Humano Variante',perguntarHumanoVariante):null,
-     botao('Trocar Raça ('+racaBase+')',()=>{parteOrigem=1;abrirCatalogoOrigem('raca');})
+     ['Humano','Humano Variante'].includes(c.raca)?botao('Alterar variante',perguntarHumanoVariante):null,
+     botao('Trocar Raça',()=>{parteOrigem=1;abrirCatalogoOrigem('raca');})
     )
    )
   );
   const subs=bancoDnD.classes[c.classe]?.subclasses||[],nvSub=R.nivelSubclasse(c.classe),alcancouSub=c.nivel>=nvSub,liberaSub=alcancouSub&&subs.length>0;
   const tituloSub=c.subclasse||(liberaSub?'Escolha sua Subclasse':alcancouSub?'Sem subclasse cadastrada':'Subclasse no '+nvSub+'º nível');
-  const descSub=c.subclasse?(O.descricoesSubclasses?.[c.subclasse]||'Subclasse selecionada.'):liberaSub?'Seu nível atual ('+c.nivel+') já permite escolher uma subclasse de '+c.classe+'. Escolha para avançar.':alcancouSub?'A classe '+c.classe+' não possui subclasses cadastradas no momento. Você poderá avançar diretamente.':'No nível '+c.nivel+', sua classe ('+c.classe+') ainda não requer subclasse. Você poderá avançar diretamente.';
-  const cardSubclasse=el('article',{class:'forja-origem-escolha-card'+(c.subclasse?' preenchido':'')},
-   quadroArteOrigem('subclasses',c.subclasse,liberaSub?'Obrigatório no nível '+c.nivel:alcancouSub?'Sem subclasse cadastrada':'Disponível no nível '+nvSub),
+  const descSub=c.subclasse?(O.descricoesSubclasses?.[c.subclasse]||'Subclasse selecionada.'):liberaSub?'Seu nível ('+c.nivel+') já libera uma subclasse de '+c.classe+'.':alcancouSub?'Sem subclasses cadastradas para '+c.classe+'. Você pode continuar.':'No nível '+c.nivel+', '+c.classe+' ainda não exige subclasse.';
+  const cardSubclasse=el('article',{class:'forja-origem-escolha-card compacto'+(c.subclasse?' preenchido':'')},
+   quadroArteOrigem('subclasses',c.subclasse,''),
    el('div',{class:'forja-origem-card-corpo'},
-    el('span',{class:'forja-origem-kicker'},liberaSub?'Especialização obrigatória neste nível':alcancouSub?'Especialização opcional':'Desbloqueia no '+nvSub+'º nível'),
+    el('span',{class:'forja-origem-kicker'},liberaSub?'Subclasse obrigatória':alcancouSub?'Especialização':'Desbloqueia no '+nvSub+'º nível'),
     el('h4',{},tituloSub),
     el('p',{},descSub),
     el('div',{class:'forja-origem-card-acoes'},
      liberaSub?botao(c.subclasse?'Trocar Subclasse':'Escolher Subclasse',()=>abrirCatalogoOrigem('subclasse'),{id:'forja-btn-origem-subclasse',class:'btn-secundario forja-acao-principal','aria-label':'Escolher Subclasse: '+(c.subclasse||'Selecionar')}):null,
-     botao('Trocar Classe ('+c.classe+')',()=>{parteOrigem=1;abrirCatalogoOrigem('classe');})
+     botao('Trocar Classe',()=>{parteOrigem=1;abrirCatalogoOrigem('classe');})
     )
    )
   );
@@ -196,7 +207,7 @@ function renderOrigem(){
   palco.append(grade);
  }
  const btnCont=$('btn-continuar-etapa-2');
- if(btnCont)btnCont.textContent=parteOrigem===1?'Ir para Sub-raça e Subclasse':'Continuar';
+ if(btnCont)btnCont.textContent='Continuar';
 }
 function irParteOrigem(p){parteOrigem=p;renderOrigem();rolarTopo();}
 function avancarParteOrigem(){if(parteOrigem===1){parteOrigem=2;renderOrigem();rolarTopo();return true;}return false;}
@@ -218,23 +229,52 @@ function vincularEntradasEtapas(){
  ['pointerdown','click'].forEach(ev=>document.addEventListener(ev,marcarGatilho,true));
 }
 function atualizarVisibilidadeXP(){const xpWrap=$('forja-xp')?.closest('.forja-campo');if(xpWrap)xpWrap.hidden=detalhesFicha.metodoNivel!=='xp';}
+function temMagiasNaCriacao(c=contexto()){return F.fontesConjuracao(c,bancoDnD).length>0;}
+function atualizarAcoesBarra(){
+ const emCriacao=$('criacao-rapida')?.style.display!=='none';
+ const temFicha=!emCriacao&&capturarEstado().fichaGerada;
+ const bEditar=$('forja-barra-editar'),bExportar=$('forja-barra-exportar'),bImprimir=$('forja-barra-imprimir');
+ if(bEditar)bEditar.hidden=emCriacao;
+ const motivo='Disponível após gerar a ficha na Etapa 9';
+ for(const b of [bExportar,bImprimir]){
+  if(!b)continue;
+  b.disabled=!temFicha;
+  if(!temFicha)b.title=motivo;else b.removeAttribute('title');
+ }
+}
+function sincronizarRotaHash(hash){
+ if(typeof window==='undefined'||!window.history?.replaceState)return;
+ if(window.location.hash===hash)return;
+ try{window.history.replaceState(null,'',hash);}catch(_){/* ignora restrições de file:// */}
+}
+function vincularCliqueStepper(){
+ document.querySelectorAll('.passo-indicador').forEach(passo=>{
+  passo.addEventListener('click',()=>{
+   const n=Number(passo.dataset.passo);
+   const max=Number(detalhesFicha?.escolhas?.etapaMaximaVisitada)||1;
+   if(passo.disabled||passo.classList.contains('nao-aplicavel'))return;
+   if(n<=max){mostrarEtapa(n);renderizar();salvarEstado();}
+  });
+ });
+}
 function iniciar(){
  ForjaCatalogo.aplicarCustomizacoes?.(bancoDnD,O,ForjaClasses);
  detalhesFicha.escolhas.criacaoNova=true;
  if('serviceWorker' in navigator&&(window.location.protocol==='https:'||window.location.hostname==='localhost'||window.location.hostname==='127.0.0.1')){navigator.serviceWorker.register('./sw.js').catch(()=>undefined);}
  const barra=el('header',{id:'forja-barra',class:'forja-barra'},el('div',{},el('strong',{},'FORJA DE PERSONAGENS'),el('small',{},'D&D 5e • base 2014 + Patrulheiro Revisado')),
- el('nav',{'aria-label':'Gerenciar fichas'},botao('Personagens',mostrarHub),botao('Editar criação',()=>editar(1)),botao('Exportar JSON',exportar),botao('Importar',importar),botao('Imprimir / PDF',imprimir)));
+ el('nav',{'aria-label':'Gerenciar fichas'},botao('Personagens',mostrarHub),botao('Editar criação',()=>editar(1),{id:'forja-barra-editar'}),botao('Exportar JSON',exportar,{id:'forja-barra-exportar'}),botao('Importar',importar),botao('Imprimir / PDF',imprimir,{id:'forja-barra-imprimir'})));
  const hub=el('main',{id:'forja-hub',class:'forja-hub',hidden:true});
- const topoMobile=el('header',{id:'forja-mobile-topo',class:'forja-mobile-topo'},botao('‹',mostrarHub,{'aria-label':'Voltar aos personagens',class:'forja-mobile-voltar'}),el('div',{},el('small',{},'PERSONAGEM ATUAL'),el('strong',{id:'forja-mobile-personagem'},'Forja de Personagens')),botao('•••',()=>abrirDialogo('Ações da ficha',el('div',{class:'forja-acoes-mobile'},botao('Editar criação',()=>{fecharDialogo();editar(1);}),botao('Exportar JSON',exportar),botao('Importar',importar),botao('Imprimir / PDF',imprimir))),{'aria-label':'Mais ações'}));
+ const topoMobile=el('header',{id:'forja-mobile-topo',class:'forja-mobile-topo'},botao('‹',mostrarHub,{'aria-label':'Voltar aos personagens',class:'forja-mobile-voltar'}),el('div',{},el('small',{},'PERSONAGEM ATUAL'),el('strong',{id:'forja-mobile-personagem'},'Forja de Personagens')),botao('•••',()=>{const temFicha=capturarEstado().fichaGerada&&$('criacao-rapida').style.display==='none';abrirDialogo('Ações da ficha',el('div',{class:'forja-acoes-mobile'},temFicha?botao('Editar criação',()=>{fecharDialogo();editar(1);}):null,botao('Exportar JSON',exportar,{disabled:!temFicha,title:temFicha?'':'Disponível após gerar a ficha na Etapa 9'}),botao('Importar',importar),botao('Imprimir / PDF',imprimir,{disabled:!temFicha,title:temFicha?'':'Disponível após gerar a ficha na Etapa 9'})));},{'aria-label':'Mais ações'}));
  const navMobile=el('nav',{id:'forja-mobile-nav',class:'forja-mobile-nav','aria-label':'Navegação do aplicativo'},...[['Combate','pagina-sessao'],['Ficha','pagina-1'],['Magias','pagina-3'],['Inventário','pagina-inventario'],['História','pagina-2']].map(([nome,aba],i)=>botao(nome,()=>abrirPaginaMobile(aba),{'data-aba':aba,class:'forja-mobile-destino'+(i===1?' ativo':'')})));
  document.body.prepend(hub);document.body.prepend(barra);document.body.prepend(topoMobile);document.body.append(navMobile,el('p',{id:'forja-mensagem',class:'forja-sr',role:'status','aria-live':'polite'}));
+ window.addEventListener('hashchange',()=>{if(!exibindoHub)aplicarRotaDaUrl();});
  ForjaPersistencia?.instalar?.({
   aoFlush:()=>{clearTimeout(temporizadorSalvar);salvarEstado();},
   aoRecarregar:()=>window.location.reload(),
   aoManter:()=>{clearTimeout(temporizadorSalvar);salvamentoBloqueado=false;salvarEstado();if(typeof ForjaColecao!=='undefined'&&ForjaColecao.ler(window.localStorage).personagens.some(p=>p.detalhes?.id===detalhesFicha.id))salvarColecao();},
   aoAvisar:(m,t)=>mostrarToast(m,t),
  });
- const dialogo=el('dialog',{id:'forja-dialogo','aria-labelledby':'forja-dialogo-titulo'},el('div',{class:'forja-dialogo-topo'},el('h2',{id:'forja-dialogo-titulo'}),botao(icone('fechar'),fecharDialogo,{'aria-label':'Fechar diálogo',class:'forja-fechar-dialogo'})),el('div',{id:'forja-dialogo-corpo'}));
+ const dialogo=el('dialog',{id:'forja-dialogo','aria-labelledby':'forja-dialogo-titulo'},el('div',{class:'forja-dialogo-topo'},el('h2',{id:'forja-dialogo-titulo',tabIndex:-1}),botao(icone('fechar'),fecharDialogo,{'aria-label':'Fechar diálogo',class:'forja-fechar-dialogo'})),el('div',{id:'forja-dialogo-corpo'}));
  dialogo.addEventListener('cancel',e=>{e.preventDefault();fecharDialogo();});
  dialogo.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialogo.open){e.preventDefault();fecharDialogo();}});
  dialogo.addEventListener('close',()=>{if(dialogo.open)return;dialogoAtual='';$('forja-dialogo-corpo').replaceChildren();const alvo=focoDialogo?.isConnected?focoDialogo:(focoDialogoId?$(focoDialogoId):null);alvo?.focus();});document.body.append(dialogo);
@@ -263,7 +303,8 @@ function iniciar(){
  ];
  document.querySelector('[data-etapa="5"] .acoes-etapa button:last-child').textContent='Continuar';document.querySelector('[data-etapa="5"] .acoes-etapa button:last-child').onclick=()=>{mostrarEtapa(6);renderizar();};
  document.querySelector('[data-passo="5"]').lastChild.textContent=' Antecedente';
- metasEtapas.forEach(([nome,id,regra,dica],i)=>{const n=i+6;document.querySelector('.progresso-criacao').append(el('div',{class:'passo-indicador','data-passo':n},el('span',{},String(n)),nome));const etapa=el('section',{class:'etapa-criacao','data-etapa':n},el('div',{class:'forja-etapa-meta'},el('span',{class:'forja-etapa-passo'},'Etapa '+n+' de 9'),el('span',{class:'forja-badge-regra'},regra)),el('h3',{class:'titulo-secao'},nome),el('p',{class:'dica-etapa'},dica),el('div',{class:'forja-resumo-etapa','aria-label':'Resumo das escolhas anteriores'}),el('div',{id}),el('div',{class:'acoes-etapa'},botao('Voltar',()=>{mostrarEtapa(n-1);renderizar();}),botao(n===9?'Gerar ficha':'Continuar',()=>{if(n===9){const erros=pendencias();if(erros.length){mostrarToast(erros[0].mensagem);return;}iniciarPersonagem();}else{if(n===6&&!validarAtributos())return;mostrarEtapa(n+1);renderizar();}},{class:'btn-primario btn-inline'})));$('criacao-rapida').append(etapa);});
+ metasEtapas.forEach(([nome,id,regra,dica],i)=>{const n=i+6;document.querySelector('.progresso-criacao').append(el('button',{type:'button',class:'passo-indicador futura','data-passo':n,disabled:true},el('span',{},String(n)),' '+nome));const etapa=el('section',{class:'etapa-criacao','data-etapa':n},el('div',{class:'forja-etapa-meta'},el('span',{class:'forja-etapa-passo'},'Etapa '+n+' de 9'),el('span',{class:'forja-badge-regra'},regra)),el('h3',{class:'titulo-secao'},nome),el('p',{class:'dica-etapa'},dica),el('div',{class:'forja-resumo-etapa','aria-label':'Resumo das escolhas anteriores'}),el('div',{id}),el('div',{class:'acoes-etapa'},botao('Voltar',()=>{mostrarEtapa(n===9&&!temMagiasNaCriacao()?7:n-1);renderizar();}),botao(n===9?'Gerar ficha':'Continuar',()=>{if(n===9){const erros=pendencias();if(erros.length){mostrarToast(erros[0].mensagem);return;}iniciarPersonagem();}else{if(n===6&&!validarAtributos())return;mostrarEtapa(n===7&&!temMagiasNaCriacao()?9:n+1);renderizar();}},{class:'btn-primario btn-inline'})));$('criacao-rapida').append(etapa);});
+ vincularCliqueStepper();
  anexarAjudasInterface();
  const abas=[...document.querySelectorAll('.menu-abas .btn-aba')];
  abas.forEach((b,i)=>{const abaId=b.dataset.aba||'pagina-'+(i+1);b.id='forja-aba-'+abaId;b.setAttribute('role','tab');b.setAttribute('aria-controls',abaId);b.setAttribute('aria-selected',String(i===0));b.tabIndex=i===0?0:-1;b.addEventListener('keydown',e=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;e.preventDefault();const j=e.key==='Home'?0:e.key==='End'?abas.length-1:(i+(e.key==='ArrowRight'?1:abas.length-1))%abas.length;abas[j].click();abas[j].focus();});$(abaId)?.setAttribute('role','tabpanel');$(abaId)?.setAttribute('aria-labelledby',b.id);});document.querySelector('.menu-abas').setAttribute('role','tablist');
@@ -276,7 +317,7 @@ function iniciar(){
 const focoModal=new Map();
 function origemFoco(dialogo){const a=document.activeElement;return a&&a!==document.body&&!dialogo.contains(a)?a:ultimoGatilho;}
 function abrirPaginaMobile(abaId){const id=typeof abaId==='number'?['pagina-1','pagina-2','pagina-3'][abaId]:abaId;document.querySelector('.menu-abas .btn-aba[data-aba="'+id+'"]')?.click();window.scrollTo({top:0,behavior:'smooth'});}
-function abrirDialogo(titulo,conteudo,tipo=''){const dialogo=$('forja-dialogo');if(dialogo.open&&dialogo.matches&&!dialogo.matches(':modal'))dialogo.close();dialogoAtual=tipo;if(!dialogo.open){focoDialogo=origemFoco(dialogo);focoDialogoId=focoDialogo?.id||'';}dialogo.dataset.tipo=tipo;$('forja-dialogo-titulo').textContent=titulo;$('forja-dialogo-corpo').replaceChildren(conteudo);if(!dialogo.open){dialogo.showModal();ForjaTransicoes.animarDialogo?.(dialogo);}ForjaSeletores.atualizar();const zerarScroll=()=>{dialogo.scrollTop=0;const corpo=$('forja-dialogo-corpo');if(corpo)corpo.scrollTop=0;};zerarScroll();window.requestAnimationFrame?.(zerarScroll);}
+function abrirDialogo(titulo,conteudo,tipo=''){const dialogo=$('forja-dialogo');if(dialogo.open&&dialogo.matches&&!dialogo.matches(':modal'))dialogo.close();dialogoAtual=tipo;if(!dialogo.open){focoDialogo=origemFoco(dialogo);focoDialogoId=focoDialogo?.id||'';}dialogo.dataset.tipo=tipo;$('forja-dialogo-titulo').textContent=titulo;$('forja-dialogo-corpo').replaceChildren(conteudo);if(!dialogo.open){dialogo.showModal();ForjaTransicoes.animarDialogo?.(dialogo);}ForjaSeletores.atualizar();const alvoInicial=conteudo?.querySelector?.('input[type="search"],input[type="radio"]:checked,input:not([type="hidden"]),select,textarea')||$('forja-dialogo-titulo');if(alvoInicial?.focus)alvoInicial.focus();const zerarScroll=()=>{dialogo.scrollTop=0;const corpo=$('forja-dialogo-corpo');if(corpo)corpo.scrollTop=0;};zerarScroll();window.requestAnimationFrame?.(zerarScroll);}
 function fecharDialogo(){dialogoAtual='';$('forja-dialogo').close();$('forja-dialogo-corpo').replaceChildren();const alvo=focoDialogo?.isConnected?focoDialogo:(focoDialogoId?$(focoDialogoId):null);alvo?.focus();}
 function editar(etapa){wizardRenderizado=false;if($('ficha-completa').style.display==='block')criacao.preservarGanhos();exibindoHub=false;ForjaTransicoes.limpar?.();document.body.classList.remove('modo-hub');$('forja-hub').hidden=true;$('forja-barra').hidden=false;$('criacao-rapida').hidden=false;$('ficha-completa').hidden=false;$('criacao-rapida').style.display='block';$('ficha-completa').style.display='none';if(etapa===2)parteOrigem=1;mostrarEtapa(etapa);renderizar();document.querySelector('.etapa-criacao.ativa input,.etapa-criacao.ativa select,.etapa-criacao.ativa button')?.focus();}
 function metodosAtributos(){criacao.renderAtributos(limpar('forja-metodos'));}
@@ -347,7 +388,15 @@ function renderizarWizard(c,erros){
  atualizarResumoEtapas(c);
  const revEl=limpar('forja-criacao-revisao');if(revEl){renderRevisao(revEl,c);if(erros.length)revEl.append(el('section',{class:'forja-pendencias-revisao'},el('h4',{},erros.length+' pendência(s) para concluir a ficha'),el('ul',{},erros.map(e=>el('li',{},el('span',{},e.mensagem),botao('Ir para etapa '+e.etapa,()=>irParaPendencia(e)))))));else revEl.append(el('p',{class:'forja-ok'},'✓ Todas as escolhas obrigatórias estão concluídas. Você já pode gerar sua ficha.'));}
 }
-function renderizarResumoP1(c,erros){atualizaSessaoTradicional(limpar('forja-sessao'),c);const resEl=limpar('forja-resumo');if(!resEl)return;if(erros.length)resEl.append(detalhes(erros.length+' escolhas pendentes',el('ul',{},erros.map(e=>el('li',{},botao(e.mensagem,()=>irParaPendencia(e)))))));else resEl.append(el('p',{class:'forja-ok'},'✓ Escolhas obrigatórias concluídas.'));}
+function pendenciasEquipamentoFicha(c=contexto()){
+ const lista=[];
+ const temArmadura=c.inventario.some(it=>{const a=localizarArmadura(it.nome);return a&&a.subtipo!=='escudo';});
+ const temArma=c.inventario.some(it=>Boolean(obterArmaBanco(it.nome)));
+ if(temArmadura&&!c.equipamento?.armadura)lista.push({mensagem:'Há armadura no inventário ainda não vestida.',acao:'Abrir inventário',fn:()=>abrirPaginaMobile('pagina-inventario')});
+ if(temArma&&!ataquesPersonagem.length)lista.push({mensagem:'Há arma no inventário sem ataque configurado.',acao:'Adicionar ataque',fn:()=>abrirModalAtaque()});
+ return lista;
+}
+function renderizarResumoP1(c,erros){atualizaSessaoTradicional(limpar('forja-sessao'),c);const resEl=limpar('forja-resumo');if(!resEl)return;const pendEq=capturarEstado().fichaGerada?pendenciasEquipamentoFicha(c):[];if(erros.length)resEl.append(detalhes(erros.length+' escolhas pendentes',el('ul',{},erros.map(e=>el('li',{},botao(e.mensagem,()=>irParaPendencia(e)))))));else if(pendEq.length)resEl.append(el('section',{class:'forja-pendencias-revisao forja-aviso-equipar',role:'status'},el('strong',{},'Ficha gerada — falta equipar'),el('ul',{},pendEq.map(p=>el('li',{},el('span',{},p.mensagem),botao(p.acao,p.fn))))));else resEl.append(el('p',{class:'forja-ok'},'✓ Escolhas obrigatórias concluídas.'));}
 function abaAtivaId(){return document.querySelector('.menu-abas .btn-aba.ativa')?.dataset?.aba||'pagina-1';}
 function renderizarAbaEspecifica(abaId,c,erros){
  if(abaId==='pagina-1')renderizarResumoP1(c,erros);
@@ -358,7 +407,7 @@ function renderizarAbaEspecifica(abaId,c,erros){
  abasSujas.delete(abaId);
 }
 function sincronizarMetricasBasicas(c){
- const p=F.peso(c,bancoDnD);$('peso-total').textContent=p.total.toFixed(1);$('peso-maximo').textContent=p.capacidade;$('barra-progresso-carga').style.width=Math.min(100,p.total/p.capacidade*100)+'%';
+ const p=F.peso(c,bancoDnD);$('peso-total').textContent=R.formatarNumero(p.total,1);$('peso-maximo').textContent=R.formatarNumero(p.capacidade,1);$('barra-progresso-carga').style.width=Math.min(100,p.total/p.capacidade*100)+'%';
  const passiva=R.percepcaoPassiva(c,bancoDnD);$('display-percepcao-passiva').textContent=passiva.valor+F.ajuste(c,'passiva');
  const eq=equipamentoAtivo();$('display-deslocamento').textContent=F.movimento(c,bancoDnD,eq.armadura,eq.escudo);
  if(detalhesFicha.sessao.exaustao===6)detalhesFicha.sessao.morte.morto=true;
@@ -373,17 +422,69 @@ function renderizar(){if(executando||!$('forja-sessao'))return;const foco=docume
  const v=$('select-raca').querySelector('option[value="Humano Variante"]');if(v)v.hidden=!detalhesFicha.opcoes.humanoVariante;
  const c=contexto(),erros=pendencias();$('forja-mobile-personagem').textContent=c.nome||'Forja de Personagens';
  if(!wizardRenderizado||$('criacao-rapida').style.display!=='none'||Boolean(foco?.closest?.('#criacao-rapida'))){renderizarWizard(c,erros);wizardRenderizado=true;}
+ atualizarAcoesBarra();
  if(abasSujas.size===0&&!$('forja-conjuracao').children.length)atualizarTodasAbas(c,erros);
  else atualizarAbasSeletivo(c,erros,abaAtivaId());
  sincronizarMetricasBasicas(c);renderEvolucao();restaurarDetailsAbertos(abertos);ForjaSeletores.atualizar();if($('modal-nivel').style.display==='flex')prepararPVNivel();
  }finally{executando=false;if(foco&&!foco.isConnected){if(focoId)$(focoId)?.focus();else if(idItem){const row=[...document.querySelectorAll('[data-item-id]')].find(x=>x.dataset.itemId===idItem);(row?.querySelectorAll('button')[indiceFoco]||document.querySelector('#forja-inventario-gerenciador button'))?.focus();}}}}
-function kit(destino){const c=contexto(),regra=regraKit(c.classe);if(!regra){destino.append(el('p',{},'Escolha uma classe para montar o equipamento.'));return;}
- const escolha=detalhesFicha.escolhas;escolha.kit??={};const dados=escolha.kit[c.classe]??={modo:'equipamento',alternativas:[],itens:{}};
+function opcoesSpecKit(spec){
+ let itens=ForjaCatalogo.itens(bancoDnD).filter(x=>spec.includes('marcial')?x.tipo==='armas'&&x.subtipo.startsWith('marciais'):spec.includes('simples')?x.tipo==='armas'&&x.subtipo.startsWith('simples'):spec==='@instrumento'?x.grupo==='instrumento':['Bastão','Cajado','Cristal','Orbe','Varinha'].includes(x.nome));
+ if(spec.includes('corpo'))itens=itens.filter(x=>x.subtipo.includes('corpo'));
+ return itens.map(x=>x.nome);
+}
+function garantirDefaultsKit(regra,dados){
+ dados.alternativas??=[];dados.itens??={};
+ regra.grupos.forEach((opcoes,i)=>{
+  const selecionada=Math.min(opcoes.length-1,dados.alternativas[i]||0);
+  dados.alternativas[i]=selecionada;
+  opcoes[selecionada].split('|').forEach((spec,j)=>{
+   if(!spec.startsWith('@'))return;
+   const k=i+'-'+j,nomes=opcoesSpecKit(spec);
+   if(!nomes.includes(dados.itens[k]))dados.itens[k]=nomes[0];
+  });
+ });
+}
+function textoFixosKit(regra){
+ if(regra.fixos)return el('p',{},'Também recebe: '+regra.fixos.replaceAll('|',', ').replaceAll('*',' × '));
+ if(regra.padraoCustom)return el('p',{class:'forja-nota'},'Classe customizada sem kit fixo cadastrado: o equipamento do antecedente será aplicado e você poderá comprar ou criar itens no inventário.');
+ return el('p',{class:'forja-nota'},'Todo o equipamento inicial desta classe é definido pelas escolhas acima, somado aos itens do antecedente.');
+}
+function kit(destino){
+ const c=contexto(),regra=regraKit(c.classe);
+ if(!regra){destino.append(el('p',{},'Escolha uma classe para montar o equipamento.'));return;}
+ const escolha=detalhesFicha.escolhas;escolha.kit??={};
+ const dados=escolha.kit[c.classe]??={modo:'equipamento',alternativas:[],itens:{}};
  destino.append(campo('Opção inicial','forja-kit-modo',dados.modo,v=>{dados.modo=v;renderizar();salvar();},{opcoes:[['equipamento','Equipamento de classe e antecedente'],['riqueza','Riqueza inicial (substitui ambos os kits)']]}));
- if(dados.modo==='riqueza'){criacao.renderRiqueza(destino,regra,dados,{confirmar:()=>{aplicarKit();mostrarToast('Riqueza colocada na carteira.','sucesso');},aplicado:kitInicialAplicadoAtual(c)});if(kitInicialAplicadoAtual(c))destino.append(botao('Comprar equipamento com esta riqueza',catalogo));}
-
- else{regra.grupos.forEach((opcoes,i)=>{const selecionada=Math.min(opcoes.length-1,dados.alternativas[i]||0);destino.append(campo('Escolha de equipamento '+(i+1),'forja-kit-'+i,selecionada,v=>{dados.alternativas[i]=R.inteiro(v);renderizar();salvar();},{opcoes:opcoes.map((x,j)=>[String(j),x.replaceAll('@marcial-corpo','Arma marcial corpo a corpo à escolha').replaceAll('@simples-corpo','Arma simples corpo a corpo à escolha').replaceAll('@marcial','Arma marcial à escolha').replaceAll('@simples','Arma simples à escolha').replaceAll('@foco','Foco arcano').replaceAll('@instrumento','Instrumento musical').replaceAll('|',' + ').replaceAll('*',' × ')] )}));opcoes[selecionada].split('|').forEach((spec,j)=>{if(!spec.startsWith('@'))return;const k=i+'-'+j;let itens=ForjaCatalogo.itens(bancoDnD).filter(x=>spec.includes('marcial')?x.tipo==='armas'&&x.subtipo.startsWith('marciais'):spec.includes('simples')?x.tipo==='armas'&&x.subtipo.startsWith('simples'):spec==='@instrumento'?x.grupo==='instrumento':['Bastão','Cajado','Cristal','Orbe','Varinha'].includes(x.nome));if(spec.includes('corpo'))itens=itens.filter(x=>x.subtipo.includes('corpo'));const nomes=itens.map(x=>x.nome);if(!nomes.includes(dados.itens[k]))dados.itens[k]=nomes[0];destino.append(campo('Item para a escolha '+(i+1)+'.'+(j+1),'forja-kit-item-'+k,dados.itens[k],v=>{dados.itens[k]=v;salvar();},{opcoes:nomes}));});});destino.append(regra.fixos?el('p',{},'Também recebe: '+regra.fixos.replaceAll('|',', ').replaceAll('*',' × ')):el('p',{class:'forja-nota'},'Classe customizada sem kit fixo cadastrado: o equipamento do antecedente será aplicado e você poderá comprar ou criar itens no inventário.'),el('p',{class:'forja-nota'},'Antecedente: '+(A.antecedentes[bancoDnD.antecedentes[c.antecedente]?.varianteDe||c.antecedente]?.equipamento||'Defina o equipamento personalizado com o Mestre.')));}
- if(dados.modo!=='riqueza')destino.append(botao(detalhesFicha.kitAplicado?'Revisar substituição do kit inicial':'Adicionar equipamento inicial',()=>{if(detalhesFicha.kitAplicado){abrirDialogo('Substituir equipamento inicial',el('div',{},el('p',{},'Os itens ainda vinculados ao kit anterior serão substituídos. Itens personalizados e comprados continuam na ficha. O saldo original do kit será retirado antes de conceder o novo.'),botao('Substituir kit e recalcular',()=>{aplicarKit();fecharDialogo();})));}else aplicarKit();}));if(detalhesFicha.kitAplicado)destino.append(el('p',{class:'forja-ok'},'✓ Equipamento inicial registrado.'));
+ if(dados.modo==='riqueza'){
+  criacao.renderRiqueza(destino,regra,dados,{confirmar:()=>{aplicarKit();mostrarToast('Riqueza colocada na carteira.','sucesso');},aplicado:kitInicialAplicadoAtual(c)});
+  if(kitInicialAplicadoAtual(c))destino.append(botao('Comprar equipamento com esta riqueza',catalogo));
+  return;
+ }
+ const aplicado=kitInicialAplicadoAtual(c);
+ if(!aplicado){
+  const descAnt=A.antecedentes[bancoDnD.antecedentes[c.antecedente]?.varianteDe||c.antecedente]?.equipamento||'Defina o equipamento personalizado com o Mestre.';
+  const estadoVazio=el('div',{class:'forja-kit-vazio'},
+   el('p',{class:'forja-nota'},'Nenhum equipamento inicial foi adicionado à ficha ainda. Ao clicar abaixo, o kit padrão de '+(c.classe||'sua classe')+' e do antecedente '+(c.antecedente||'escolhido')+' será adicionado ao inventário, com armadura/escudo vestidos e ataques criados.'),
+   regra.padraoCustom?el('p',{class:'forja-nota'},'Esta classe customizada não possui kit fixo; serão aplicados apenas os itens do antecedente.'):null,
+   c.antecedente?el('p',{class:'forja-nota'},'Antecedente: '+descAnt):null,
+   botao('Usar kit inicial',()=>{garantirDefaultsKit(regra,dados);aplicarKit();},{id:'forja-btn-usar-kit',class:'btn-secundario forja-acao-principal'})
+  );
+  destino.append(estadoVazio);
+  return;
+ }
+ regra.grupos.forEach((opcoes,i)=>{
+  const selecionada=Math.min(opcoes.length-1,dados.alternativas[i]||0);
+  destino.append(campo('Escolha de equipamento '+(i+1),'forja-kit-'+i,selecionada,v=>{dados.alternativas[i]=R.inteiro(v);garantirDefaultsKit(regra,dados);aplicarKit(true);},{opcoes:opcoes.map((x,j)=>[String(j),x.replaceAll('@marcial-corpo','Arma marcial corpo a corpo à escolha').replaceAll('@simples-corpo','Arma simples corpo a corpo à escolha').replaceAll('@marcial','Arma marcial à escolha').replaceAll('@simples','Arma simples à escolha').replaceAll('@foco','Foco arcano').replaceAll('@instrumento','Instrumento musical').replaceAll('|',' + ').replaceAll('*',' × ')])}));
+  opcoes[selecionada].split('|').forEach((spec,j)=>{
+   if(!spec.startsWith('@'))return;
+   const k=i+'-'+j,nomes=opcoesSpecKit(spec);
+   if(!nomes.includes(dados.itens[k]))dados.itens[k]=nomes[0];
+   destino.append(campo('Item para a escolha '+(i+1)+'.'+(j+1),'forja-kit-item-'+k,dados.itens[k],v=>{dados.itens[k]=v;aplicarKit(true);},{opcoes:nomes}));
+  });
+ });
+ destino.append(textoFixosKit(regra),el('p',{class:'forja-nota'},'Antecedente: '+(A.antecedentes[bancoDnD.antecedentes[c.antecedente]?.varianteDe||c.antecedente]?.equipamento||'Defina o equipamento personalizado com o Mestre.')));
+ destino.append(el('p',{class:'forja-ok'},'✓ Kit inicial aplicado e sincronizado com o inventário.'));
+ destino.append(botao('Redefinir kit inicial',()=>abrirDialogo('Substituir equipamento inicial',el('div',{},el('p',{},'Os itens ainda vinculados ao kit anterior serão substituídos. Itens personalizados e comprados continuam na ficha. O saldo original do kit será retirado antes de conceder o novo.'),botao('Substituir kit e recalcular',()=>{garantirDefaultsKit(regra,dados);aplicarKit();fecharDialogo();},{class:'btn-secundario forja-acao-principal'})))));
 }
 function adicionarItem(nome,quantidade=1,origemKit=null){
  const pacote=Object.entries(O.pacotes).find(([k])=>R.normalizar(k)===R.normalizar(nome));
@@ -396,10 +497,10 @@ function adicionarItem(nome,quantidade=1,origemKit=null){
  inventarioPersonagem.push(novo);
  return [{id:novo.id,nome:novo.nome,quantidadeAdicionada:quantidade}];
 }
-function aplicarKit(){const c=contexto(),r=regraKit(c.classe),d=detalhesFicha.escolhas.kit[c.classe],anterior=detalhesFicha.kitAplicado;const ganho=d.modo==='riqueza'?d.riqueza*100:({Acólito:1500,'Artesão da Guilda':1500,Artista:1500,Charlatão:1500,Criminoso:1500,Eremita:500,Forasteiro:1000,'Herói do Povo':1000,Marinheiro:1000,Nobre:2500,'Órfão':1000,Sábio:1000,Soldado:1000}[bancoDnD.antecedentes[c.antecedente]?.varianteDe||c.antecedente]||0);
+function aplicarKit(silencioso=false){const c=contexto(),r=regraKit(c.classe),d=detalhesFicha.escolhas.kit[c.classe],anterior=detalhesFicha.kitAplicado;const ganho=d.modo==='riqueza'?d.riqueza*100:({Acólito:1500,'Artesão da Guilda':1500,Artista:1500,Charlatão:1500,Criminoso:1500,Eremita:500,Forasteiro:1000,'Herói do Povo':1000,Marinheiro:1000,Nobre:2500,'Órfão':1000,Sábio:1000,Soldado:1000}[bancoDnD.antecedentes[c.antecedente]?.varianteDe||c.antecedente]||0);
  if(d.modo==='riqueza'&&(!Number.isInteger(d.riqueza)||d.riqueza<r.riqueza[0]*r.riqueza[1]||d.riqueza>4*r.riqueza[0]*r.riqueza[1]))throw Error('Riqueza fora dos limites da rolagem da classe.');
- const carteira=F.movimentarCarteira(detalhesFicha.moedas,ganho-(anterior?.moedas||0));const kitId='kit-inicial';inventarioPersonagem=inventarioPersonagem.filter(x=>x.origemKit!==kitId);if(d.modo!=='riqueza'){let specs=r.fixos?r.fixos.split('|'):[];r.grupos.forEach((g,i)=>g[d.alternativas[i]||0].split('|').forEach((x,j)=>specs.push(x.startsWith('@')?d.itens[i+'-'+j]:x)));const bg=bancoDnD.antecedentes[c.antecedente]?.varianteDe||c.antecedente;const bgs={Acólito:'Amuleto|Livro de preces|Vareta de incenso*5|Robes|Roupas comuns|Algibeira','Artesão da Guilda':'Roupas de viajante|Carta de apresentação|Algibeira',Artista:'Roupas de entretenimento|Presente de admirador|Algibeira',Charlatão:'Roupas finas|Kit de disfarce|Instrumento de trapaça|Algibeira',Criminoso:'Pé de cabra|Roupas comuns|Algibeira',Eremita:'Estojo de anotações|Cobertor de inverno|Roupas comuns|Kit de herbalismo',Forasteiro:'Bordão|Armadilha de caça|Troféu de caça|Roupas de viajante','Herói do Povo':'Pá|Panela de ferro|Roupas comuns|Algibeira',Marinheiro:'Porrete|Corda de seda (15 metros)|Amuleto da sorte|Roupas comuns',Nobre:'Roupas finas|Sinete|Pergaminho de linhagem|Algibeira','Órfão':'Pequena faca|Mapa da cidade|Camundongo de estimação|Lembrança dos pais|Roupas comuns|Algibeira',Sábio:'Tinta (frasco de 30ml)|Caneta tinteiro|Pequena faca|Carta de colega|Roupas comuns',Soldado:'Insígnia de patente|Troféu de guerra|Roupas comuns|Algibeira'};specs.push(...(bgs[bg]||'').split('|').filter(Boolean));const prof=detalhesFicha.escolhas.proficiencias||{};specs.push(...(prof['ferramenta:antecedente:'+c.antecedente]||[]));for(const spec of specs){if(!spec)throw Error('Complete as escolhas do kit.');const [nome,q]=spec.split('*');adicionarItem(nome,Number(q)||1,kitId);}}
- detalhesFicha.moedas=carteira;detalhesFicha.kitAplicado={classe:c.classe,antecedente:c.antecedente,modo:d.modo,moedas:ganho};for(const k of ['armadura','escudo'])if(!inventarioPersonagem.some(x=>x.id===equipamentoPersonagem[k]))equipamentoPersonagem[k]=null;ForjaHistorico?.registrar?.(detalhesFicha,{tipo:'kit',resumo:'Aplicou kit inicial / riqueza',reversivel:false});aplicar();salvarEstado();mostrarToast('Equipamento inicial adicionado. Indique o que está vestindo no inventário.','sucesso');}
+ const carteira=F.movimentarCarteira(detalhesFicha.moedas,ganho-(anterior?.moedas||0));const kitId='kit-inicial';const idsKitAntigos=new Set(inventarioPersonagem.filter(x=>x.origemKit===kitId).map(x=>x.id));inventarioPersonagem=inventarioPersonagem.filter(x=>x.origemKit!==kitId);if(d.modo!=='riqueza'){let specs=r.fixos?r.fixos.split('|'):[];r.grupos.forEach((g,i)=>g[d.alternativas[i]||0].split('|').forEach((x,j)=>specs.push(x.startsWith('@')?d.itens[i+'-'+j]:x)));const bg=bancoDnD.antecedentes[c.antecedente]?.varianteDe||c.antecedente;const bgs={Acólito:'Amuleto|Livro de preces|Vareta de incenso*5|Robes|Roupas comuns|Algibeira','Artesão da Guilda':'Roupas de viajante|Carta de apresentação|Algibeira',Artista:'Roupas de entretenimento|Presente de admirador|Algibeira',Charlatão:'Roupas finas|Kit de disfarce|Instrumento de trapaça|Algibeira',Criminoso:'Pé de cabra|Roupas comuns|Algibeira',Eremita:'Estojo de anotações|Cobertor de inverno|Roupas comuns|Kit de herbalismo',Forasteiro:'Bordão|Armadilha de caça|Troféu de caça|Roupas de viajante','Herói do Povo':'Pá|Panela de ferro|Roupas comuns|Algibeira',Marinheiro:'Porrete|Corda de seda (15 metros)|Amuleto da sorte|Roupas comuns',Nobre:'Roupas finas|Sinete|Pergaminho de linhagem|Algibeira','Órfão':'Pequena faca|Mapa da cidade|Camundongo de estimação|Lembrança dos pais|Roupas comuns|Algibeira',Sábio:'Tinta (frasco de 30ml)|Caneta tinteiro|Pequena faca|Carta de colega|Roupas comuns',Soldado:'Insígnia de patente|Troféu de guerra|Roupas comuns|Algibeira'};specs.push(...(bgs[bg]||'').split('|').filter(Boolean));const prof=detalhesFicha.escolhas.proficiencias||{};specs.push(...(prof['ferramenta:antecedente:'+c.antecedente]||[]));for(const spec of specs){if(!spec)throw Error('Complete as escolhas do kit.');const [nome,q]=spec.split('*');adicionarItem(nome,Number(q)||1,kitId);}}
+ detalhesFicha.moedas=carteira;detalhesFicha.kitAplicado={classe:c.classe,antecedente:c.antecedente,modo:d.modo,moedas:ganho};for(const k of ['armadura','escudo'])if(idsKitAntigos.has(equipamentoPersonagem[k])||!inventarioPersonagem.some(x=>x.id===equipamentoPersonagem[k]))equipamentoPersonagem[k]=null;if(d.modo!=='riqueza'){if(detalhesFicha.equipados&&idsKitAntigos.has(detalhesFicha.equipados.mao1))detalhesFicha.equipados.mao1=null;ataquesPersonagem=ataquesPersonagem.filter(a=>a.nomeArma==='Ataque Desarmado'||inventarioPersonagem.some(x=>x.nome===a.nomeArma));equiparEGerarAtaquesDoKit();}ForjaHistorico?.registrar?.(detalhesFicha,{tipo:'kit',resumo:'Aplicou kit inicial / riqueza',reversivel:false});aplicar();salvarEstado();if(!silencioso)mostrarToast(d.modo==='riqueza'?'Riqueza inicial colocada na carteira.':'Kit inicial adicionado com armadura equipada e ataques prontos.','sucesso');}
 function definirTesteMorte(tipo,valor){if(recursosPersonagem.pvAtual!==0)throw Error('Os testes contra a morte só podem ser marcados com 0 PV.');const m=detalhesFicha.sessao.morte,atual=m[tipo];m[tipo]=atual===valor?valor-1:valor;m.estavel=m.sucessos===3;m.morto=m.falhas===3;aplicar();}
 function linhaTesteMorte(rotulo,tipo,valor,desabilitado){return el('div',{class:'forja-morte-linha'},el('strong',{},rotulo),el('div',{class:'forja-morte-pontos',role:'group','aria-label':rotulo},...Array.from({length:3},(_,i)=>botao(String(i+1),()=>definirTesteMorte(tipo,i+1),{class:'forja-morte-ponto'+(valor>i?' marcado':''),'aria-label':rotulo+' '+(i+1),'aria-pressed':String(valor>i),disabled:desabilitado}))));}
 function atualizaSessaoTradicional(root,c){
@@ -528,7 +629,7 @@ function importar(){
 function salvarColecao(){if(salvamentoBloqueado)throw Error('Resolva o aviso de salvamento antes de trocar de personagem.');ForjaColecao.guardar(window.localStorage,capturarEstado());}
 function rolarTopo(){if(!/jsdom/i.test(navigator.userAgent||'')&&typeof window.scrollTo==='function'){window.scrollTo({top:0,behavior:'instant'});return;}document.documentElement.scrollTop=0;if(document.body)document.body.scrollTop=0;}
 function registrarAberturaFicha(estado){const copia=JSON.parse(JSON.stringify(estado));copia.detalhes.escolhas??={};copia.detalhes.escolhas.ultimoAcesso=new Date().toISOString();ForjaEstado.salvar(window.localStorage,copia);try{if(typeof ForjaColecao!=='undefined'&&window.localStorage.getItem(ForjaColecao.CHAVE)){const col=ForjaColecao.ler(window.localStorage);if(col.personagens.some(p=>p.detalhes?.id===copia.detalhes?.id))ForjaColecao.guardar(window.localStorage,copia);}}catch(_){/* preserva estado ativo */}return copia;}
-function abrirFicha(estado){ForjaEstado.validar(estado);const copia=registrarAberturaFicha(estado);wizardRenderizado=false;abasSujas.clear();exibindoHub=false;ForjaTransicoes.limpar?.();document.body.classList.remove('modo-hub');$('forja-hub').hidden=true;$('forja-barra').hidden=false;$('criacao-rapida').hidden=Boolean(copia.fichaGerada);$('ficha-completa').hidden=false;$('criacao-rapida').style.display=copia.fichaGerada?'none':'block';$('ficha-completa').style.display=copia.fichaGerada?'block':'none';restaurarEstado();if(!copia.fichaGerada){$('criacao-rapida').hidden=false;$('criacao-rapida').style.display='block';const etapaSalva=Math.min(9,Math.max(1,Number(copia.detalhes?.escolhas?.etapaAtual)||1));mostrarEtapa(etapaSalva);}renderizar();rolarTopo();}
+function abrirFicha(estado){ForjaEstado.validar(estado);const copia=registrarAberturaFicha(estado);wizardRenderizado=false;abasSujas.clear();exibindoHub=false;ForjaTransicoes.limpar?.();document.body.classList.remove('modo-hub');$('forja-hub').hidden=true;$('forja-barra').hidden=false;$('criacao-rapida').hidden=Boolean(copia.fichaGerada);$('ficha-completa').hidden=false;$('criacao-rapida').style.display=copia.fichaGerada?'none':'block';$('ficha-completa').style.display=copia.fichaGerada?'block':'none';restaurarEstado();if(!copia.fichaGerada){$('criacao-rapida').hidden=false;$('criacao-rapida').style.display='block';const etapaSalva=Math.min(9,Math.max(1,Number(copia.detalhes?.escolhas?.etapaAtual)||1));mostrarEtapa(etapaSalva);}else sincronizarRotaHash('#/personagem/'+encodeURIComponent(copia.detalhes.id)+'/ficha');atualizarAcoesBarra();renderizar();rolarTopo();}
 function estadoNovoPersonagem(){const e=capturarEstado();Object.assign(e,{nome:'',raca:'',subraca:'',classe:'',subclasse:'',alinhamento:'',antecedente:'',nivel:1,atributos:Object.fromEntries(Object.keys(R.ATRIBUTOS).map(x=>[x,10])),tracos:[],ataques:[],inventario:[],proficienciasAdicionais:[],progressosResolvidos:[],periciasClasse:[],periciasManuais:{},especializacoes:[],percepcaoSituacao:'normal',detalhes:F.novo(),recursos:{pvAtual:null,pvTemporarios:0},equipamento:{armadura:null,escudo:null},tracosAutomaticosExpandidos:[],fichaGerada:false});return e;}
 function criarPersonagem(){const estado=estadoNovoPersonagem();estado.detalhes.escolhas.criacaoNova=true;abrirFicha(estado);}
 function exportarFichaDoHub(p){ForjaEstado.validar(p);baixar('forja-'+ForjaCatalogo.id(p.nome||'rascunho')+'.json',{formato:'forja-ficha',schemaVersion:3,ficha:p});mostrarToast('Ficha exportada.','sucesso');}
@@ -540,8 +641,35 @@ function renderizarHub(){
  ForjaHub.renderizar(hub,c,{novo:criarPersonagem,importar,backup:confirmarBackup,abrirLixeira,iconeLixeira:()=>icone('lixeira'),abrir:abrirFicha,duplicar:duplicarPersonagem,renomear:renomearPersonagem,exportarFicha:exportarFichaDoHub,lixeira:moverParaLixeira,reRender:renderizarHub});
 }
 function temProgressoRascunho(estado){if(!estado||estado.fichaGerada)return false;if(estado.nome||estado.raca||estado.classe||estado.antecedente||estado.alinhamento)return true;try{const c=ForjaColecao.ler(window.localStorage);return c.personagens.some(p=>p.detalhes?.id===estado.detalhes?.id);}catch(_){return false;}}
-function mostrarHub(){ForjaPersistencia?.flush?.();if(!exibindoHub&&($('ficha-completa').style.display==='block'||temProgressoRascunho(capturarEstado())))salvarColecao();exibindoHub=true;ForjaTransicoes.limpar?.();document.body.classList.add('modo-hub');$('forja-hub').hidden=false;$('forja-barra').hidden=true;$('criacao-rapida').hidden=true;$('ficha-completa').hidden=true;renderizarHub();rolarTopo();}
-function abrirHubInicial(){if(window.sessionStorage.getItem('forjaPersonagens.abrirDireto')){window.sessionStorage.removeItem('forjaPersonagens.abrirDireto');return;}if(salvamentoBloqueado)return;try{let c=ForjaColecao.ler(window.localStorage);if($('ficha-completa').style.display==='block'&&!c.personagens.some(p=>p.detalhes.id===detalhesFicha.id)){salvarColecao();c=ForjaColecao.ler(window.localStorage);}if(c.personagens.length)mostrarHub();}catch(_){/* mantém alerta/recuperação visível */}}
+function mostrarHub(){ForjaPersistencia?.flush?.();if(!exibindoHub&&($('ficha-completa').style.display==='block'||temProgressoRascunho(capturarEstado())))salvarColecao();exibindoHub=true;ForjaTransicoes.limpar?.();document.body.classList.add('modo-hub');$('forja-hub').hidden=false;$('forja-barra').hidden=true;$('criacao-rapida').hidden=true;$('ficha-completa').hidden=true;sincronizarRotaHash('#/herois');renderizarHub();rolarTopo();}
+function localizarPorId(id){
+ try{
+  const col=ForjaColecao.ler(window.localStorage);
+  const achado=col.personagens.find(p=>p.detalhes?.id===id);
+  if(achado)return achado;
+ }catch(_){/* usa ficha ativa */}
+ const ativo=capturarEstado();
+ return ativo.detalhes?.id===id?ativo:null;
+}
+function aplicarRotaDaUrl(){
+ const hash=window.location.hash||'';
+ if(!hash||hash==='#/'){return false;}
+ if(hash==='#/herois'){mostrarHub();return true;}
+ const mFicha=hash.match(/^#\/personagem\/([^/]+)\/ficha$/);
+ if(mFicha){
+  const p=localizarPorId(decodeURIComponent(mFicha[1]));
+  if(p){abrirFicha(p);return true;}
+  mostrarHub();return true;
+ }
+ const mEtapa=hash.match(/^#\/(?:personagem\/([^/]+)\/)?criacao\/etapa-([1-9])$/);
+ if(mEtapa){
+  const n=Number(mEtapa[2]);
+  if(mEtapa[1]){const p=localizarPorId(decodeURIComponent(mEtapa[1]));if(p){abrirFicha({...p,fichaGerada:false});mostrarEtapa(n);return true;}}
+  editar(n);return true;
+ }
+ return false;
+}
+function abrirHubInicial(){if(window.sessionStorage.getItem('forjaPersonagens.abrirDireto')){window.sessionStorage.removeItem('forjaPersonagens.abrirDireto');return;}if(salvamentoBloqueado)return;if(aplicarRotaDaUrl())return;try{let c=ForjaColecao.ler(window.localStorage);if($('ficha-completa').style.display==='block'&&!c.personagens.some(p=>p.detalhes.id===detalhesFicha.id)){salvarColecao();c=ForjaColecao.ler(window.localStorage);}if(c.personagens.length)mostrarHub();}catch(_){/* mantém alerta/recuperação visível */}}
 function colecao(){mostrarHub();}
 function imprimir(){
  ForjaEvolucaoUX.abrirDialogoImpressao({
@@ -569,7 +697,7 @@ function prepararPVNivel(){
 function validarPVNivel(){return criacao.validarPV(contextoNivel(),F.nivelTotal(contexto()),ganhosPVNivel||detalhesFicha.ganhosPV);}
 function confirmarPVNivel(){if(ganhosPVNivel)detalhesFicha.ganhosPV={...ganhosPVNivel};ganhosPVNivel=null;}
 function cancelarPVNivel(){ganhosPVNivel=null;}
-function renderRevisao(n,c){const attrs=R.atributos(c,bancoDnD),origem=(c.subraca||c.raca||'Raça não definida')+' · '+(c.classe?(c.classe+' '+F.nivelTotal(c)):'Classe não definida')+' · '+(c.antecedente||'Antecedente não definido');n.append(el('div',{class:'forja-revisao-identidade'},el('h3',{},c.nome||'Seu personagem'),el('p',{},origem)),el('div',{class:'forja-revisao-grid'},el('section',{},el('h4',{},'Atributos finais'),el('div',{class:'forja-revisao-atributos'},Object.entries(attrs.valores).map(([s,v])=>el('span',{},el('small',{},s.toUpperCase()),el('strong',{},String(v)))))),el('section',{},el('h4',{},'Pontos de vida'),el('p',{},el('strong',{},String(F.pvMaximos(c,bancoDnD))+' PV máximos')),botao('Rever ganhos de PV',()=>editar(6))),el('section',{},el('h4',{},'Equipamento'),el('p',{},inventarioPersonagem.length+' itens · '+F.dinheiroEmCobre(detalhesFicha.moedas)/100+' PO'),botao('Rever equipamento',()=>editar(7))),el('section',{},el('h4',{},'Conjuração'),el('p',{},detalhesFicha.magias.selecoes.length+' magias registradas · '+F.fontesConjuracao(c,bancoDnD).length+' fontes'),botao('Rever magias',()=>editar(8)))));}
+function renderRevisao(n,c){const attrs=R.atributos(c,bancoDnD),temMagias=temMagiasNaCriacao(c),origem=(c.subraca||c.raca||'Raça não definida')+' · '+(c.classe?(c.classe+' '+F.nivelTotal(c)):'Classe não definida')+' · '+(c.antecedente||'Antecedente não definido'),po=R.formatarNumero(F.dinheiroEmCobre(detalhesFicha.moedas)/100,1);n.append(el('div',{class:'forja-revisao-identidade'},el('h3',{},c.nome||'Seu personagem'),el('p',{},origem)),el('div',{class:'forja-revisao-grid'},el('section',{},el('h4',{},'Atributos finais'),el('div',{class:'forja-revisao-atributos'},Object.entries(attrs.valores).map(([s,v])=>el('span',{},el('small',{},s.toUpperCase()),el('strong',{},String(v)))))),el('section',{},el('h4',{},'Pontos de vida'),el('p',{},el('strong',{},String(F.pvMaximos(c,bancoDnD))+' PV máximos')),botao('Rever ganhos de PV',()=>editar(6))),el('section',{},el('h4',{},'Equipamento'),el('p',{},inventarioPersonagem.length+' itens · '+po+' PO'),botao('Rever equipamento',()=>editar(7))),el('section',{},el('h4',{},'Conjuração'),temMagias?el('div',{},el('p',{},detalhesFicha.magias.selecoes.length+' magias registradas · '+F.fontesConjuracao(c,bancoDnD).length+' fontes'),botao('Rever magias',()=>editar(8))):el('p',{class:'forja-nota'},'Não se aplica a esta classe neste nível.'))));}
 function confirmarBackup(){const c=ForjaColecao.ler(window.localStorage);abrirDialogo('Exportar coleção (Backup completo)',el('div',{class:'forja-confirmacao'},el('p',{class:'forja-dialogo-descricao'},'Exporte todas as suas fichas e a lixeira em um único arquivo JSON. Para exportar apenas uma ficha, use o menu Ações do card ou a barra da ficha.'),el('div',{class:'forja-backup-resumo'},icone('arquivo'),el('div',{},el('strong',{},'forja-colecao.json'),el('span',{},c.personagens.length+' personagens · '+c.lixeira.length+' na lixeira'),el('small',{},'Inclui inventário, história e imagens.'))),el('p',{class:'forja-nota'},ForjaPersistencia?.avisoLocal||'Você poderá importar os personagens desse arquivo em outro navegador.'),acoesDialogo(botao([icone('baixar'),'Baixar backup da coleção'],()=>{baixar('forja-colecao.json',{formato:'forja-colecao',schemaVersion:1,personagens:c.personagens,lixeira:c.lixeira});fecharDialogo();mostrarToast('Backup da coleção preparado para download.','sucesso');},{class:'forja-acao-principal'}))),'backup');}
 function confirmarExclusaoPermanente(p){
  const nome=p.nome||'Rascunho';
@@ -607,5 +735,5 @@ function abrirLixeira(){
  }
  abrirDialogo('Lixeira de personagens',n,'lixeira');
 }
-return {iniciar,editar,abrirInventario,catalogo,prepararPVNivel,validarPVNivel,confirmarPVNivel,cancelarPVNivel,renderizar,aoMudarAba,pendencias,validarAtributos,prepararTalento,obterEscolhasTalento,podeRepetirTalento,aoSofrerDano,registrarCura,aposPV,adicionarItem,contexto,abrirHubInicial,mostrarHub,irParteOrigem,avancarParteOrigem,voltarParteOrigem,abrirAjuda:abrirDialogo,fecharAjuda:fecharDialogo,ajusteRapidoPV};
+return {iniciar,editar,abrirInventario,catalogo,prepararPVNivel,validarPVNivel,confirmarPVNivel,cancelarPVNivel,renderizar,aoMudarAba,pendencias,validarAtributos,prepararTalento,obterEscolhasTalento,podeRepetirTalento,aoSofrerDano,registrarCura,aposPV,adicionarItem,contexto,abrirHubInicial,mostrarHub,irParteOrigem,avancarParteOrigem,voltarParteOrigem,abrirAjuda:abrirDialogo,fecharAjuda:fecharDialogo,ajusteRapidoPV,temMagiasNaCriacao,atualizarAcoesBarra,sincronizarRotaHash};
 })();

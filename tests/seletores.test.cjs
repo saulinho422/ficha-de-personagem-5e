@@ -31,7 +31,7 @@ test('seletor preserva fonte, eventos, teclado, foco e opções indisponíveis',
     assert.equal(d.activeElement, botao);
     select.value = 'Comum';
     select.dispatchEvent(new w.Event('change', {bubbles:true}));
-    assert.equal(botao.textContent, 'Idioma: Comum');
+    assert.equal(botao.textContent, 'Comum');
 });
 test('opções dinâmicas e entrada fechada pesquisam texto sem interpretar HTML', async t => {
     const {w,d,api} = ambiente(t, '<label>Arma<input id="arma"></label><div id="alvo"></div>');

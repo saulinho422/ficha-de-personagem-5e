@@ -6,15 +6,20 @@ html.forja-ocultar-criacao #criacao-rapida { display: none !important; }
     --forja-vinho-escuro: #4f101d;
     --forja-vinho-claro: #a73d4e;
     --forja-ouro: #c7943e;
+    --forja-ouro-texto: #7a520c;
     --forja-tinta: #241f1d;
     --forja-muted: #554b44;
     --forja-papel: #fffdf9;
+    --forja-papel-claro: #fffdf9;
+    --forja-superficie-suave: #f7f1e8;
     --forja-fundo: #f4efe8;
     --forja-linha: #e5dbcf;
     --forja-sombra: 0 8px 24px rgba(62, 36, 28, .06);
     --forja-raio: 12px;
+    --forja-raio-input: 8px;
     --forja-espaco-campo: 8px;
     --forja-espaco-grupo: 16px;
+    --forja-espaco-md: 24px;
     --forja-espaco-secao: 32px;
     --forja-largura: 1320px;
     --cor-primaria: var(--forja-vinho);
@@ -172,7 +177,7 @@ select.input-elegante,
 .caixa-percepcao-passiva { padding: 12px; gap: 12px; grid-template-columns: 44px minmax(0,1fr); margin: 0; }
 .valor-percepcao-passiva { width: 44px; height: 44px; margin: 0; font-family: 'Roboto', sans-serif; box-shadow: none; }
 .texto-percepcao-passiva { align-items: flex-start; text-align: left; padding: 0; }
-.texto-percepcao-passiva strong, .texto-percepcao-passiva small { font-size: 11px; color: var(--forja-muted); }
+.texto-percepcao-passiva strong, .texto-percepcao-passiva small { font-size: 12px; color: var(--forja-muted); }
 .situacao-passiva { grid-column: 1/-1; display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 8px; }
 .situacao-passiva select { width: 100%; min-height: 44px; }
 .forja-recurso { padding: 10px 0; }
@@ -248,7 +253,7 @@ select.input-elegante,
 #forja-dialogo { background: var(--forja-papel); border: 0; box-shadow: 0 24px 80px #241f1d33; }
 .item-traco.automatico, .item-traco.bloqueado { border-left: 0; }
 .forja-hub-cabecalho > div:first-child { display: flex; flex-direction: column; }
-.forja-hub-marca { order: 1; }
+.forja-hub-marca { order: 0; margin: 0 0 6px; }
 
 @media (min-width: 761px) {
     .forja-criacao-status-wrap { display: none; }
@@ -265,9 +270,9 @@ select.input-elegante,
 
 /* Hub de personagens */
 .modo-hub { align-items: stretch; padding: 0; }
-.forja-hub { width: 100%; min-height: 100vh; padding: 48px 32px; }
-.forja-hub-cabecalho { max-width: 1180px; margin: 0 auto 30px; display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; }
-.forja-hub-marca { display: block; margin-top: 12px; color: var(--forja-vinho); font-size: 13px; font-weight: 700; }
+.forja-hub { width: 100%; min-height: 100vh; padding: 48px 32px 24px; display: flex; flex-direction: column; }
+.forja-hub-cabecalho { max-width: 1180px; width: 100%; margin: 0 auto 30px; display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; }
+.forja-hub-marca { display: block; margin: 0 0 6px; color: var(--forja-vinho); font-size: 13px; font-weight: 700; letter-spacing: .06em; }
 .forja-hub-cabecalho h1 { margin: 0 0 12px; color: var(--forja-vinho-escuro); font-family: 'Cinzel',serif; font-size: 36px; }
 .forja-hub-cabecalho p { margin: 0; color: var(--forja-muted); }
 .forja-hub-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
@@ -346,7 +351,7 @@ select.input-elegante,
         box-shadow: 0 16px 38px rgba(42,18,23,.34);
         backdrop-filter: blur(18px);
     }
-    .forja-mobile-nav button { flex: 1; min-width: 0; min-height: 50px; padding: 22px 2px 5px; border: 0; border-radius: 14px; color: rgba(255,255,255,.88); font-size: 10px; font-weight: 700; background: transparent; box-shadow: none; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .forja-mobile-nav button { flex: 1; min-width: 0; min-height: 50px; padding: 22px 2px 5px; border: 0; border-radius: 14px; color: rgba(255,255,255,.92); font-size: 12px; font-weight: 700; background: transparent; box-shadow: none; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .forja-mobile-nav button::before { content: ""; position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: 20px; height: 20px; background: currentColor; mask-position: center; mask-size: contain; mask-repeat: no-repeat; }
     .forja-mobile-nav button[data-aba="pagina-sessao"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 5 6v6c0 5 3.5 8.5 7 9.5 3.5-1 7-4.5 7-9.5V6l-7-3z'/%3E%3C/svg%3E"); }
     .forja-mobile-nav button[data-aba="pagina-1"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h5'/%3E%3C/svg%3E"); }
@@ -386,7 +391,7 @@ select.input-elegante,
     .caixa-hp { padding: 16px !important; }
     .hp-valores { font-size: 30px; }
     .forja-carteira { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; }
-    .forja-carteira .forja-campo { gap: 4px; margin: 4px 0; font-size: 10px; }
+    .forja-carteira .forja-campo { gap: 4px; margin: 4px 0; font-size: 12px; }
     .forja-carteira input { min-height: 40px; padding: 7px 4px !important; text-align: center; }
     .forja-item-detalhe { padding: 12px 0; }
     .forja-item-detalhe button { flex: 1 1 auto; min-height: 40px; }
@@ -428,7 +433,7 @@ select.input-elegante,
     .forja-heroi-corpo h2 { margin: 5px 0; font-size: 18px; }
     .forja-heroi-corpo p, .forja-heroi-corpo small { font-size: 12px; overflow-wrap: anywhere; }
     .forja-heroi-status { margin-top: 10px; }
-    .forja-heroi-status span { padding: 7px; font-size: 10px; }
+    .forja-heroi-status span, .forja-heroi-status strong { padding: 7px; font-size: 12px; }
     .forja-heroi-acoes { grid-column: 1/-1; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 12px; border-top: 1px solid var(--forja-linha); }
     .forja-heroi-acoes .forja-acao-principal { grid-column: 1/-1; }
     .forja-heroi-acoes button { min-width: 0; min-height: 44px; padding: 8px 4px; font-size: 12px; }
@@ -514,7 +519,7 @@ select.input-elegante,
 .pv-temporarios > button { min-width: 44px; min-height: 44px; color: var(--forja-vinho); font-size: 20px; font-weight: 700; }
 .forja-pv-editor { display: inline-block; width: 110px; max-width: 100%; min-height: 48px; padding: 4px; border: 1px solid var(--forja-vinho); border-radius: 8px; background: #fffdf9; font: inherit; color: var(--forja-vinho); text-align: center; }
 .forja-pv-editor[aria-invalid="true"] { border: 2px solid #a1182b; }
-#forja-ajuda-pv { max-width: 36ch; margin: 12px auto 0; font-size: 11px; }
+#forja-ajuda-pv { max-width: 36ch; margin: 12px auto 0; font-size: 12px; }
 .forja-cabecalho-retrato { width: 76px; height: 76px; object-fit: cover; border-radius: 12px; }
 .cabecalho-ficha:has(.forja-cabecalho-retrato:not([hidden])) { display: grid; grid-template-columns: 76px minmax(0,1fr) auto; }
 #forja-historia { display: block; }
@@ -744,7 +749,7 @@ dialog.forja-retrato-modal::backdrop { background: #1c141288; backdrop-filter: b
 .forja-retrato-palco-moldura { position: relative; width: 100%; max-width: 320px; border-radius: 14px; overflow: hidden; border: 2px solid var(--forja-ouro); background: #1e1513; box-shadow: 0 12px 28px #1e151326; }
 .forja-retrato-palco { width: 100%; height: auto; aspect-ratio: 4/5; display: block; cursor: grab; touch-action: none; }
 .forja-retrato-palco:active { cursor: grabbing; }
-.forja-retrato-dica { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: #16100ecc; color: #f6e7c8; font-size: 11px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.forja-retrato-dica { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: #16100ecc; color: #f6e7c8; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
 .forja-retrato-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .forja-retrato-botoes button { min-height: 38px; padding: 8px 10px; font-size: 13px; width: 100%; }
 .forja-retrato-controles-col { display: grid; gap: 18px; min-width: 0; }
@@ -756,12 +761,12 @@ dialog.forja-retrato-modal::backdrop { background: #1c141288; backdrop-filter: b
 .forja-retrato-slider input[type="range"] { width: 100%; margin: 0; accent-color: var(--forja-vinho); cursor: pointer; }
 .forja-retrato-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .forja-retrato-preview-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--forja-linha); border-radius: 12px; background: var(--forja-papel-claro); min-width: 0; }
-.forja-retrato-preview-card > small { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--forja-ouro); }
+.forja-retrato-preview-card > small { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--forja-ouro-texto); }
 .forja-preview-hub-mock { position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 16/9; background: linear-gradient(145deg, #2d1d1c, #5f1d28); border: 1px solid #d8c6b4; }
 .forja-preview-canvas-hub { width: 100%; height: 100%; display: block; object-fit: cover; }
 .forja-preview-hub-overlay { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 18px 10px 8px; background: linear-gradient(to top, #140d0ce6, transparent); }
 .forja-preview-hub-overlay .forja-preview-nome { color: #fffdf9; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.forja-preview-badge { padding: 3px 8px; border-radius: 999px; background: #191312d9; color: #f6e7c8; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.forja-preview-badge { padding: 3px 8px; border-radius: 999px; background: #191312d9; color: #f6e7c8; font-size: 12px; font-weight: 700; flex-shrink: 0; }
 .forja-preview-ficha-mock { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; background: #f4ede3; border: 1px solid #e2d4c3; min-width: 0; }
 .forja-preview-canvas-ficha { width: 68px; height: 68px; flex: 0 0 68px; border-radius: 12px; border: 2px solid var(--forja-ouro); background: #1e1513; display: block; }
 .forja-preview-ficha-info { display: grid; gap: 3px; min-width: 0; }
@@ -771,7 +776,7 @@ dialog.forja-retrato-modal::backdrop { background: #1c141288; backdrop-filter: b
 .forja-retrato-modal-rodape button { min-height: 44px; padding: 10px 18px; }
 
 /* Guia de criação — Etapa 2 em duas partes com Cards e Catálogo em Modal */
-.forja-origem-controles-nativos { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; opacity: 0 !important; overflow: hidden !important; pointer-events: none !important; }
+.forja-origem-controles-nativos { display: none !important; }
 .forja-origem-palco { display: grid; gap: 18px; margin: 14px 0 18px; }
 .forja-origem-etapas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 6px; border-radius: 12px; background: #efe6da; border: 1px solid var(--forja-linha); }
 .forja-origem-etapa-btn { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--forja-muted); font-weight: 700; font-size: 14px; transition: background .16s ease, color .16s ease; }
@@ -787,14 +792,14 @@ dialog.forja-retrato-modal::backdrop { background: #1c141288; backdrop-filter: b
 .forja-origem-card-placeholder small { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; opacity: .85; }
 .forja-origem-card-tag { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: #191312cc; color: #f6e7c8; font-size: 11px; font-weight: 700; letter-spacing: .03em; }
 .forja-origem-card-corpo { display: flex; flex-direction: column; flex: 1; gap: 10px; padding: 18px; }
-.forja-origem-kicker { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--forja-ouro); }
+.forja-origem-kicker { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--forja-ouro-texto); }
 .forja-origem-card-corpo h3, .forja-origem-card-corpo h4 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 21px; color: var(--forja-vinho-escuro); }
 .forja-origem-card-corpo p, .forja-origem-card-desc { margin: 0; color: var(--forja-muted); font-size: 14px; line-height: 1.55; }
 .forja-origem-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .forja-origem-pill { padding: 4px 10px; border-radius: 999px; background: #efe6da; color: var(--forja-tinta); font-size: 12px; font-weight: 600; }
 .forja-origem-pill.destaque { background: #f7ebed; color: var(--forja-vinho-escuro); border: 1px solid #dfb9c0; font-weight: 700; }
 .forja-origem-tracos-lista { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid #eadfd2; max-height: 210px; overflow-y: auto; scrollbar-width: thin; }
-.forja-origem-subtitulo { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--forja-ouro); }
+.forja-origem-subtitulo { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--forja-ouro-texto); }
 .forja-origem-traco-item { display: grid; gap: 2px; font-size: 12.5px; line-height: 1.45; }
 .forja-origem-traco-item strong { color: var(--forja-tinta); font-size: 13px; }
 .forja-origem-traco-item span { color: var(--forja-muted); }
@@ -824,7 +829,7 @@ dialog.forja-retrato-modal::backdrop { background: #1c141288; backdrop-filter: b
 .forja-inv-metrica small { font-size: 11px; color: var(--forja-muted); text-transform: uppercase; letter-spacing: .04em; }
 .forja-inv-metrica strong { font-size: 16px; color: var(--forja-vinho-escuro); }
 .forja-carteira-acoes { display: flex; justify-content: flex-end; margin: 8px 0; }
-.forja-subtitulo-inv { margin: 14px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--forja-ouro); }
+.forja-subtitulo-inv { margin: 14px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--forja-ouro-texto); }
 .forja-maos-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .forja-mochila-atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .forja-mochila-lista { display: grid; gap: 8px; }
@@ -883,7 +888,7 @@ dialog.forja-retrato-modal::backdrop { background: #1c141288; backdrop-filter: b
 .forja-status-salvamento[data-estado="salvo"] { color: #1d5733; background: #e8f4ec; border-color: #b7d9c2; }
 .forja-status-salvamento[data-estado="erro"] { color: #8c1927; background: #fae8e9; border-color: #e4aeb5; }
 .forja-mobile-topo .forja-status-salvamento.forja-status-mobile[data-estado],
-.forja-mobile-topo .forja-status-salvamento.forja-status-mobile { margin-top: 4px; padding: 2px 8px; font-size: 10px; background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.32); color: #fff; }
+.forja-mobile-topo .forja-status-salvamento.forja-status-mobile { margin-top: 4px; padding: 2px 8px; font-size: 12px; background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.32); color: #fff; }
 .forja-criacao-status-wrap { margin: -18px 0 20px; }
 .forja-conflito-aba {
     max-width: var(--forja-largura);
@@ -1029,7 +1034,7 @@ dialog.forja-retrato-modal::backdrop { background: #1c141288; backdrop-filter: b
     .acoes-etapa, .form-criacao .acoes-etapa { position: static; margin: 24px 0 0; padding: 16px 0 0; background: transparent; }
     .forja-catalogo-filtros-extra { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
     .forja-catalogo-filtros-extra::-webkit-scrollbar { display: none; }
-    .forja-catalogo-filtros-extra .forja-hub-filtro-btn { flex: 0 0 auto; min-height: 40px; padding: 6px 12px; font-size: 12px; }
+    .forja-catalogo-filtros-extra .forja-hub-filtro-btn { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; font-size: 12px; }
     #forja-criacao-escolhas .forja-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     #forja-criacao-escolhas .forja-checks label { min-height: 44px; padding: 8px 10px; font-size: 13px; }
 }
@@ -1139,4 +1144,368 @@ dialog.forja-retrato-modal::backdrop { background: #1c141288; backdrop-filter: b
     .forja-previa-grid { grid-template-columns: 1fr; }
     #modal-equipamentos .item-catalogo { grid-template-columns: 1fr; }
     .catalogo-compra-acoes { grid-column: 1; justify-content: flex-start; }
+}
+
+/* ===== Backlog UI/UX (FORJA-01 a FORJA-22) ===== */
+
+/* FORJA-04: Home com um único primário e barra utilitária discreta */
+.forja-hub-acoes { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.forja-hub-utilitarios { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.forja-hub-util {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-color: transparent !important;
+    background: transparent !important;
+    color: var(--forja-muted) !important;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: none !important;
+}
+.forja-hub-util:hover {
+    color: var(--forja-vinho-escuro) !important;
+    background: rgba(127, 29, 45, .06) !important;
+    border-color: var(--forja-linha) !important;
+}
+
+/* FORJA-05: Cards compactos e informativos na Etapa 2 (~180-220px desktop) */
+.forja-origem-escolha-card.compacto {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 176px;
+    max-height: 240px;
+    border-radius: var(--forja-raio);
+    background: var(--forja-papel);
+    box-shadow: var(--forja-sombra);
+}
+.forja-origem-escolha-card.compacto .forja-origem-card-midia {
+    aspect-ratio: auto;
+    min-height: 100%;
+    max-height: none;
+    width: 84px;
+    border-right: 1px solid var(--forja-linha);
+}
+.forja-origem-escolha-card.compacto .forja-origem-card-corpo {
+    padding: 14px 16px;
+    gap: 8px;
+}
+.forja-origem-escolha-card.compacto h4 { font-size: 19px; line-height: 1.25; }
+.forja-origem-svg { width: 34px; height: 34px; color: #f6e7c8; }
+.forja-origem-beneficios {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 2px;
+    color: var(--forja-muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+.forja-origem-escolha-card.compacto .forja-origem-card-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 4px;
+}
+.forja-origem-escolha-card.compacto .forja-origem-card-acoes button { width: auto; min-height: 44px; margin-top: 0; padding: 8px 14px; font-size: 14px; }
+@media (max-width: 760px) {
+    .forja-origem-escolha-card.compacto { grid-template-columns: 64px minmax(0, 1fr); max-height: none; }
+    .forja-origem-escolha-card.compacto .forja-origem-card-midia { width: 64px; }
+}
+
+/* FORJA-06: Catálogo inteiro clicável sem botão vinho repetido */
+.forja-origem-catalogo-card.clicavel { cursor: pointer; background: var(--forja-papel); border-radius: var(--forja-raio); }
+.forja-origem-catalogo-card.clicavel:hover { border-color: var(--forja-vinho-claro); box-shadow: 0 10px 24px rgba(127, 29, 45, .12); }
+.forja-origem-card-btn.selecionado {
+    background: #f7ebed;
+    color: var(--forja-vinho-escuro);
+    border-color: var(--forja-vinho);
+    font-weight: 700;
+}
+
+/* FORJA-07: Métodos de atributo em rádio inline e opções com descrição */
+.forja-metodos-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 14px;
+}
+.forja-metodo-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    min-height: 44px;
+    border: 1px solid var(--forja-linha);
+    border-radius: var(--forja-raio-input);
+    background: var(--forja-papel);
+    cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+.forja-metodo-card:hover { border-color: var(--forja-vinho-claro); background: var(--forja-superficie-suave); }
+.forja-metodo-card.ativo { border-color: var(--forja-vinho); background: #fdf4f5; box-shadow: 0 0 0 1px var(--forja-vinho); }
+.forja-metodo-card input[type="radio"] { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
+.forja-metodo-card-corpo { display: grid; gap: 3px; min-width: 0; }
+.forja-metodo-card-corpo strong { font-size: 14px; color: var(--forja-tinta); }
+.forja-metodo-card-corpo small { font-size: 12.5px; line-height: 1.4; color: var(--forja-muted); }
+.forja-seletor-opcao.com-desc {
+    display: grid;
+    gap: 2px;
+    text-align: left;
+    min-height: 44px;
+    padding: 10px 14px;
+}
+.forja-seletor-opcao-titulo { font-weight: 700; font-size: 14px; color: var(--forja-tinta); }
+.forja-seletor-opcao-desc { font-size: 12.5px; line-height: 1.4; color: var(--forja-muted); font-weight: 400; }
+.forja-alinhamento-desc { display: block; margin-top: 6px; font-size: 13px; color: var(--forja-muted); line-height: 1.45; }
+@media (max-width: 760px) { .forja-metodos-grid { grid-template-columns: 1fr; } }
+
+/* FORJA-10: Stepper clicável com estados bem distintos */
+button.passo-indicador {
+    appearance: none;
+    width: 100%;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    text-align: left;
+    min-height: 44px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    color: var(--forja-muted);
+    transition: background-color .16s ease, color .16s ease, border-color .16s ease;
+}
+button.passo-indicador:hover:not(:disabled) { background: var(--forja-superficie-suave); color: var(--forja-vinho-escuro); }
+button.passo-indicador.atual {
+    background: var(--forja-vinho);
+    color: #fffdf9;
+    border-color: var(--forja-vinho);
+    font-weight: 700;
+    transform: none;
+}
+button.passo-indicador.atual span { background: #fffdf9; color: var(--forja-vinho); box-shadow: none; }
+button.passo-indicador.concluida {
+    background: transparent;
+    color: var(--forja-tinta);
+    border-color: transparent;
+    font-weight: 600;
+}
+button.passo-indicador.concluida span { background: #e8f4ec; color: #17522c; box-shadow: none; }
+button.passo-indicador.futura,
+button.passo-indicador.nao-aplicavel {
+    background: transparent;
+    color: var(--forja-muted);
+    opacity: .68;
+    cursor: not-allowed;
+    font-weight: 500;
+}
+button.passo-indicador.nao-aplicavel { border: 1px dashed var(--forja-linha); opacity: .72; }
+button.passo-indicador.futura span,
+button.passo-indicador.nao-aplicavel span { background: #e9e1d6; color: var(--forja-muted); }
+
+/* FORJA-12: Modificador inline na etapa 3 */
+.forja-attr-inline-mod { display: block; margin-top: 4px; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--forja-vinho-escuro); font-variant-numeric: tabular-nums; }
+
+/* FORJA-13: Sigla do atributo e bônus nas perícias da Etapa 4 */
+.forja-pericia-meta {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--forja-superficie-suave);
+    color: var(--forja-tinta);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.opcao-pericia { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+
+/* FORJA-16: Traço com botão único e selo textual sem depender só de cor */
+.item-traco-toggle {
+    appearance: none;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--forja-tinta);
+}
+.item-traco-toggle strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--forja-tinta); }
+.etiqueta-traco-mini {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--forja-linha);
+    background: var(--forja-superficie-suave);
+    color: var(--forja-tinta);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.etiqueta-traco-mini.tipo-racial { background: #f7ebed; border-color: #dfb9c0; color: var(--forja-vinho-escuro); }
+.etiqueta-traco-mini.tipo-classe { background: #edf2f8; border-color: #c2d1e5; color: #1f3b5c; }
+.etiqueta-traco-mini.tipo-antecedente { background: #fdf3dc; border-color: #e4c579; color: #5b3a00; }
+.etiqueta-traco-mini.tipo-talento { background: #e8f4ec; border-color: #b7d9c2; color: #17522c; }
+.acoes-traco-detalhe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--forja-linha); }
+.acoes-traco-detalhe button { min-height: 44px; padding: 8px 14px; font-size: 13px; }
+
+/* FORJA-17: Rodapé intencional do Hub */
+.forja-hub-rodape {
+    max-width: 1180px;
+    width: 100%;
+    margin: auto auto 0;
+    padding: 24px 0 8px;
+    border-top: 1px solid var(--forja-linha);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px 24px;
+    font-size: 13px;
+    color: var(--forja-muted);
+}
+.forja-hub-rodape-info { display: grid; gap: 2px; }
+.forja-hub-rodape-info strong { color: var(--forja-vinho-escuro); font-size: 13px; }
+.forja-hub-rodape-privacidade { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.forja-link-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--forja-vinho);
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: underline;
+    min-height: 44px;
+    padding: 4px 6px;
+    cursor: pointer;
+}
+.forja-link-btn:hover { color: var(--forja-vinho-escuro); }
+
+/* FORJA-18: Tipografia legível, caixa alta apenas em títulos curtos/siglas, contraste >= 4.5:1 */
+.nome-personagem,
+.forja-heroi-corpo h2,
+.forja-revisao-identidade h3 { text-transform: none !important; letter-spacing: normal; }
+.forja-nota, .dica-etapa, .forja-item-meta, .forja-recurso-meta, .forja-ataque-meta,
+.forja-hub-aviso-local, .forja-badge-regra, .forja-hub-badge, .forja-badge-rec,
+.forja-classe-metrica small, .forja-inv-metrica small, .forja-card-menu-titulo,
+.forja-obrigatorio, .forja-status-salvamento, .forja-sessao-metrica small,
+.forja-previa-item small, .forja-heroi-nivel, .forja-barra small,
+.forja-midia-editor .forja-nota, .grupo-input label { font-size: max(12px, 1em); }
+.forja-nota, .dica-etapa { font-size: 13px; line-height: 1.5; color: var(--forja-muted); }
+.grupo-input label, .forja-campo > span { font-size: 13.5px; font-weight: 600; color: var(--forja-tinta); text-transform: none; }
+.forja-badge-regra, .forja-hub-badge, .forja-badge-rec, .forja-obrigatorio, .forja-status-salvamento,
+.forja-item-meta, .forja-recurso-meta, .forja-ataque-meta, .forja-hub-aviso-local,
+.forja-classe-metrica small, .forja-inv-metrica small, .forja-card-menu-titulo,
+.forja-sessao-metrica small, .forja-previa-item small, .forja-heroi-nivel, .forja-barra small,
+.forja-etapa-passo, .forja-origem-card-tag { font-size: 12px !important; }
+.forja-hub-vazio > span, .forja-etapa-meta .forja-etapa-passo { color: var(--forja-vinho); }
+body, .etapa-criacao, .painel { font-size: 15px; line-height: 1.5; }
+
+/* FORJA-19: Alvos de toque mínimos 44x44px */
+.btn-fechar, .forja-fechar-dialogo, .toast-fechar, .btn-remover, .btn-remover-ataque,
+.btn-add-proficiencia, .btn-filtro-tracos, .forja-btn-ajuda, .forja-morte-ponto,
+.btn-aba, .btn-cat, .forja-hub-filtro-btn, .forja-card-menu-btn,
+.forja-item-acoes button, .forja-recurso-acoes button, .forja-chip-ajuda,
+.forja-pendencias-revisao button, .forja-catalogo-filtros-extra .forja-hub-filtro-btn {
+    min-width: 44px;
+    min-height: 44px;
+}
+.toast-notificacao { grid-template-columns: 28px minmax(0, 1fr) 44px; }
+.forja-btn-ajuda { width: 44px; height: 44px; border-color: transparent; background: transparent; color: var(--forja-vinho); font-size: 14px; }
+.forja-btn-ajuda:hover { background: rgba(127, 29, 45, .08); color: var(--forja-vinho-escuro); }
+
+/* FORJA-20: Opções de Humano Variante como rádio real */
+.forja-variante-opcao {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--forja-linha);
+    border-radius: var(--forja-raio);
+    background: var(--forja-papel);
+    cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+.forja-variante-opcao:hover { border-color: var(--forja-vinho-claro); }
+.forja-variante-opcao.selecionado { border-color: var(--forja-vinho); background: #fdf4f5; box-shadow: 0 0 0 1px var(--forja-vinho); }
+.forja-variante-opcao input[type="radio"] { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
+.forja-variante-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.forja-variante-badge { display: none; padding: 2px 8px; border-radius: 999px; background: var(--forja-vinho); color: #fffdf9; font-size: 12px; font-weight: 700; }
+.forja-variante-opcao.selecionado .forja-variante-badge { display: inline-flex; }
+
+/* FORJA-21 e FORJA-22: Limpar a taverna — superfícies uniformes e barra sticky no wizard */
+body { background: var(--forja-fundo) !important; background-image: none !important; }
+.form-criacao, #ficha-completa {
+    background: var(--forja-papel) !important;
+    background-image: none !important;
+    border: 1px solid var(--forja-linha);
+    border-radius: var(--forja-raio);
+    box-shadow: var(--forja-sombra);
+}
+.resumo-antecedente, .forja-kit-vazio, .forja-aviso-equipar {
+    background: var(--forja-superficie-suave);
+    border: 1px solid var(--forja-linha);
+    border-radius: var(--forja-raio);
+    padding: 16px;
+}
+.forja-kit-vazio { display: grid; gap: 12px; justify-items: start; }
+.forja-aviso-equipar strong { display: block; color: var(--forja-vinho-escuro); margin-bottom: 8px; }
+@media (min-width: 761px) {
+    .form-criacao .acoes-etapa {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin: 24px -8px 0;
+        padding: 14px 8px;
+        background: var(--forja-papel);
+        border-top: 1px solid var(--forja-linha);
+    }
+}
+.forja-hub-rodape, .forja-hub-cabecalho p, .forja-hub-aviso-local { color: var(--forja-muted); }
+.forja-midia-somente-preenchida[hidden] { display: none !important; }
+
+/* FORJA-23/24: Ajustes finos de contraste e quebra no celular (~390px) */
+.forja-mobile-topo button, .forja-mobile-voltar, .btn-add-item, .forja-detalhes > summary {
+    min-width: 44px;
+    min-height: 44px;
+}
+.forja-detalhes > summary {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+}
+.forja-heroi-status, .forja-heroi-status span, .forja-heroi-status strong { font-size: 12px !important; }
+#ficha-completa small, #forja-mobile-topo small, .btn-gerenciar-nivel small, .btn-gerenciar-nivel span,
+.pericia-attr, .titulo-combate, .titulo-attr, .cabecalho-proficiencias-automaticas small,
+.legenda-proficiencias, .legenda-proficiencias span, .chip-proficiencia,
+.etiqueta-traco, .etiqueta-automatica, .cabecalho-lista-ataques span, .meta-traco,
+.carga-total, .carga-total span, .forja-morte-linha strong {
+    font-size: 12px !important;
+}
+.cabecalho-proficiencias-automaticas { background-color: #2f1f1f; }
+.btn-add-proficiencia { background-color: rgba(255, 255, 255, .14); color: #fff; }
+.legenda-proficiencias span, .cabecalho-lista-ataques span, .seta-traco, .pericia-attr, .texto-vazio {
+    color: var(--forja-muted);
+}
+#ficha-completa .forja-mobile-nav button { font-size: 12px !important; }
+@media (max-width: 760px) {
+    .forja-hub-acoes { align-items: stretch; width: 100%; }
+    .forja-hub-utilitarios { justify-content: flex-start; }
+    button.passo-indicador { flex: 0 0 118px; width: auto; flex-direction: column; justify-content: center; text-align: center; padding: 8px 6px; font-size: 12px; }
+    .forja-hub-rodape { flex-direction: column; align-items: flex-start; }
 }

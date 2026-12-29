@@ -49,6 +49,9 @@ test('hub pesquisa, filtra concluídos/rascunhos, ordena e restaura etapa do ras
     await expect(page.locator('[aria-current="step"]')).toHaveAttribute('data-passo', '4');
 
     await page.reload();
+    await expect(page.locator('#criacao-rapida')).toBeVisible();
+    await expect(page.locator('[aria-current="step"]')).toHaveAttribute('data-passo', '4');
+    await page.getByRole('button', { name: 'Personagens', exact: true }).click();
     await expect(page.locator('#forja-hub')).toBeVisible();
     await expect(page.locator('.forja-heroi-card', { hasText: 'Braum Ferro' })).toContainText('Etapa 4 de 9');
     await page.getByRole('button', { name: 'Continuar criação', exact: true }).click();
@@ -70,7 +73,7 @@ test('iniciante: glossário, comparação de classes, avisos de impacto e preser
 
     await page.getByRole('button', { name: /^Escolher Raça:/ }).click();
     await dialogo.getByRole('option', { name: 'Anão' }).click();
-    await page.getByRole('button', { name: /^Escolher Escolha a sub-raça:/ }).click();
+    await page.getByRole('button', { name: /^Escolher Sub-raça:/ }).click();
     await dialogo.getByRole('option', { name: 'Anão da Montanha' }).click();
     await page.locator('.etapa-criacao.ativa').getByRole('button', { name: 'Continuar', exact: true }).click();
 
@@ -78,8 +81,7 @@ test('iniciante: glossário, comparação de classes, avisos de impacto e preser
     await expect(dialogo).toContainText('Modificador de Atributo');
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: /^Escolher Método de atributos:/ }).click();
-    await page.locator('.forja-seletor-dialogo').getByRole('option', { name: 'Conjunto padrão', exact: true }).click();
+    await page.getByRole('radio', { name: /Conjunto padrão/ }).check();
     await page.getByRole('button', { name: 'Sugerir distribuição pela classe' }).click();
     await expect(page.locator('#attr-for')).toHaveValue('15');
     await page.locator('.etapa-criacao.ativa').getByRole('button', { name: 'Continuar', exact: true }).click();
@@ -218,7 +220,7 @@ test('service worker carrega offline, preserva caches externos e 7 viewports fic
 
         if (browserName === 'webkit') {
             // Limitação do WebKit WinCairo no Playwright: setOffline(true) aborta page.reload antes do intercept de SW.
-            expect(diagSW.chaves).toContain('forja-5e-pwa-v8');
+            expect(diagSW.chaves).toContain('forja-5e-pwa-v9');
             expect(diagSW.indexStatus).toBe(200);
             expect(await page.evaluate(() => caches.has('cache-externo-teste'))).toBe(true);
         } else {
@@ -303,8 +305,7 @@ test('regressão: celular com ficha incompatível não fica em branco, stepper d
         await page.locator('.forja-origem-catalogo-card button[aria-label="Mago"]').click();
         await page.click('#btn-continuar-etapa-2');
 
-        await page.getByRole('button', { name: /^Escolher Método de atributos:/ }).click();
-        await page.locator('.forja-seletor-dialogo').getByRole('option', { name: 'Conjunto padrão', exact: true }).click();
+        await page.getByRole('radio', { name: /Conjunto padrão/ }).check();
         await page.click('#forja-sugerir-atributos');
         await page.locator('[data-etapa="3"]').getByRole('button', { name: 'Continuar', exact: true }).click();
 

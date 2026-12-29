@@ -273,3 +273,16 @@ multiabas e desempenho de DOM sem novas funcionalidades ou mudanças em `admin*`
     `caches.match('./index.html') === 200` ativos (`tests/navegador/ux-auditoria.spec.cjs:194`);
     inspeção manual em aparelhos físicos iOS/Android e leitores de tela permanece
     pendente.
+
+## Backlog priorizado de UI/UX (FORJA-01 a FORJA-26) — 29/12/2026
+
+Implementação integral das Sprints 1–4 e suíte dedicada de auditoria (`tests/navegador/auditoria-backlog.spec.cjs`), preservando contratos de armazenamento (`ficha.v3`, `colecao.v1`, `ficha.v2`, `.backup`), o perfil 2014 + Patrulheiro Revisado e os ativos versionados (`?v=20261229-1` em `index.html`, `CACHE_ATUAL = 'forja-5e-pwa-v9'` em `sw.js`).
+
+- **`npm run check`**: 44 arquivos JavaScript verificados e referências locais do HTML válidas.
+- **`npm run check:rules`**: `quality/max-lines`, `quality/no-direct-console` e `quality/no-direct-data-access` aprovados.
+- **`npm run lint`**: 0 erros e 92 avisos (vs. baseline anterior de 89 avisos; o arquivo de auditoria `tests/navegador/auditoria-backlog.spec.cjs` tem 366 linhas e gera 1 aviso `quality/max-lines`).
+- **`git diff --check`**: sem erros de whitespace.
+- **Testes Node/DOM (executados por arquivo/grupo)**: **152/153 aprovados**, 0 falhas e 1 skip esperado de symlink no Windows (`notificacoes.test.cjs`: 2/2; 12 suítes rápidas: 112/113; `interface.test.cjs`: 14/14; `estabilizacao.test.cjs`: 7/7; `experiencia.test.cjs`: 17/17).
+- **Playwright Chromium (`npm run test:e2e`)**: **47/47 cenários aprovados** — 46/47 na execução paralela (6,3 min), incluindo 4/4 de `tests/navegador/auditoria-backlog.spec.cjs`, e 1/1 na re-execução isolada de `tests/navegador/experiencia.spec.cjs:177` (37,3 s, timeout anterior por contenção de CPU durante execução simultânea do `npm test`).
+- **Medições reais (`auditoria-backlog.spec.cjs`)**: em `390×844` (Etapa 1, Hub e Ficha Final), `0` overflow horizontal, `0` textos abaixo de `12 px`, `0` falhas de contraste abaixo de WCAG 2.2 AA (`4,5:1` texto normal / `3:1` grande) e `0` alvos interativos ativos abaixo de `44×44 px`. Corrigidos durante a auditoria: `.forja-heroi-status` e labels legados da ficha (`9–11 px` → `12 px`), `.cabecalho-proficiencias-automaticas` (fallback sólido `#2f1f1f`), `.legenda-proficiencias` / `.cabecalho-lista-ataques` / `.seta-traco` / `.pericia-attr` (`var(--forja-muted)`), e alvos `.forja-mobile-voltar`, `#forja-mobile-topo button`, `.btn-add-item` e `.forja-detalhes > summary` (`>= 44 px`).
+- **Limitações conhecidas**: testes executados em Chromium headless e JSDOM local; não substitui revisão manual com leitor de tela real (NVDA/VoiceOver) nem inspeção em aparelhos físicos iOS/Android.

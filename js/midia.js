@@ -17,30 +17,20 @@ function lerEstadoEdicao(texto) {
    y: Number.isFinite(Number(obj.y)) ? Math.max(-100, Math.min(100, Math.round(Number(obj.y)))) : 0,
    espelhar: Boolean(obj.espelhar)
   };
- } catch (_) {
-  return base;
- }
+ } catch (_) { return base; }
 }
-
 function escalaCorte(est, aplicarCorte) {
  if (!aplicarCorte || !est.corte) return 1;
  return 1 / Math.max(0.2, 1 - (est.corte / 100) * 0.8);
 }
-
 function desenharMascaraCorte(ctx, w, h, corte) {
  if (!corte) return;
- const ix = Math.round(((corte / 100) * w * 0.8) / 2);
- const iy = Math.round(((corte / 100) * h * 0.8) / 2);
+ const ix = Math.round(((corte / 100) * w * 0.8) / 2), iy = Math.round(((corte / 100) * h * 0.8) / 2);
  const cw = w - ix * 2, ch = h - iy * 2;
  ctx.save();
  ctx.fillStyle = 'rgba(8, 6, 5, 0.58)';
- ctx.fillRect(0, 0, w, iy);
- ctx.fillRect(0, iy + ch, w, h - iy - ch);
- ctx.fillRect(0, iy, ix, ch);
- ctx.fillRect(ix + cw, iy, w - ix - cw, ch);
- ctx.strokeStyle = 'rgba(199, 148, 62, 0.9)';
- ctx.lineWidth = 2;
- ctx.setLineDash([6, 4]);
+ ctx.fillRect(0, 0, w, iy); ctx.fillRect(0, iy + ch, w, h - iy - ch); ctx.fillRect(0, iy, ix, ch); ctx.fillRect(ix + cw, iy, w - ix - cw, ch);
+ ctx.strokeStyle = 'rgba(199, 148, 62, 0.9)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
  ctx.strokeRect(ix + 1, iy + 1, Math.max(2, cw - 2), Math.max(2, ch - 2));
  ctx.restore();
 }
@@ -136,9 +126,15 @@ function criar({detalhes, el, botao, salvar, atualizar}) {
 
  function preencher() {
   for (const img of document.querySelectorAll('img[data-forja-imagem]')) {
-   const data = detalhes().historia[img.dataset.forjaImagem] || '';
+   const chave = img.dataset.forjaImagem, data = detalhes().historia[chave] || '';
    img.hidden = !data;
    if (data) img.src = data; else img.removeAttribute('src');
+   const ed = img.closest('.forja-midia-editor');
+   if (ed) {
+    const bEsc = ed.querySelector('.forja-midia-btn-escolher');
+    if (bEsc) bEsc.textContent = data ? 'Trocar imagem' : bEsc.dataset.ctaVazio;
+    ed.querySelectorAll('.forja-midia-somente-preenchida').forEach(b => { b.hidden = !data; });
+   }
   }
  }
 
@@ -330,14 +326,16 @@ function criar({detalhes, el, botao, salvar, atualizar}) {
 
  function controle(chave, origem = 'historia') {
   const retrato = chave === 'retrato', nome = retrato ? 'Retrato' : 'Símbolo da organização';
+  const ctaVazio = retrato ? (origem === 'criacao' ? 'Adicionar retrato (opcional)' : 'Adicionar retrato') : 'Adicionar símbolo';
   const root = el('section', {class: 'forja-midia-editor'}, el('h3', {}, nome + (origem === 'criacao' ? ' · opcional' : '')));
   const img = el('img', {'data-forja-imagem': chave, alt: nome, class: 'forja-midia-preview', hidden: true});
   const input = el('input', {type: 'file', id: 'forja-arquivo-' + chave + '-' + origem, accept: 'image/png,image/jpeg,image/webp', 'aria-label': 'Escolher ' + nome.toLowerCase() + (origem === 'criacao' ? ' na criação' : ''), class: 'forja-arquivo-imagem'});
   input.addEventListener('change', async () => { try { await carregar(input.files[0], chave); } catch (e) { mostrarToast(e.message, 'aviso'); } finally { input.value = ''; } });
+  const tem = !!detalhes().historia[chave];
   const acoes = el('div', {class: 'forja-midia-acoes'},
-   botao('Escolher imagem', () => input.click()),
-   retrato ? botao('Editar retrato', () => { if (!detalhes().historia.retrato) { mostrarToast('Carregue um retrato primeiro.', 'aviso'); return; } garantirModal().abrir(); }) : null,
-   botao('Remover ' + nome, () => removerMidia(chave, retrato, nome))
+   botao(tem ? 'Trocar imagem' : ctaVazio, () => input.click(), {class: 'btn-secundario forja-midia-btn-escolher', 'data-cta-vazio': ctaVazio}),
+   retrato ? botao('Editar retrato', () => { if (!detalhes().historia.retrato) { mostrarToast('Carregue um retrato primeiro.', 'aviso'); return; } garantirModal().abrir(); }, {class: 'btn-secundario forja-midia-somente-preenchida', hidden: !tem}) : null,
+   botao('Remover ' + nome, () => removerMidia(chave, retrato, nome), {class: 'btn-secundario forja-midia-somente-preenchida', hidden: !tem})
   );
   root.append(el('div', {class: 'forja-midia-quadro'}, img, el('span', {class: 'forja-midia-vazio', 'aria-hidden': 'true'}, retrato ? 'Seu personagem' : 'Sua organização')), el('p', {class: 'forja-nota'}, 'PNG, JPEG ou WebP · até 7 MB'), input, acoes);
   return root;

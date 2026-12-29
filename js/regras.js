@@ -276,7 +276,14 @@
     const REGEX_CONSUMIVEL = /pocao|elixir|pergaminho|racao|tocha|antidoto|oleo|kit de cura|flecha|virote|municao|pederneira|agua benta/i;
     function ehConsumivel(item) { return Boolean(item && (item.tipoPersonalizado === 'pocao' || REGEX_CONSUMIVEL.test(normalizar(item.nome || '')))); }
 
-    return Object.freeze({ ATRIBUTOS, normalizar, canonico, inteiro, nivel, modificador, bonusProficiencia,
+    function formatarNumero(valor, maxCasas = 1) {
+        const num = Number(valor);
+        if (!Number.isFinite(num)) return '0';
+        const fator = Math.pow(10, maxCasas);
+        const arred = Math.round(num * fator) / fator;
+        return arred.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: maxCasas });
+    }
+    return Object.freeze({ ATRIBUTOS, normalizar, canonico, inteiro, nivel, modificador, bonusProficiencia, formatarNumero,
         talentoId, talentosAtivos, temTalento, dadosOrigem, atributos, fontesPericias, testePericia,
         percepcaoPassiva, proficiencias, limitesEscolhas, adicionaisAtivas, proficienteNaArma, proficienteNaArmadura, classeArmadura,
         deslocamento, pontosVidaMaximos, pontosVidaAtuais, aplicarDano, aplicarCura, danoBase, nivelSubclasse, ehConsumivel });

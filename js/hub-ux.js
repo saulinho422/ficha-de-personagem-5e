@@ -124,12 +124,26 @@ const ForjaHub = (() => {
         return el('div', { class: 'forja-heroi-monograma', 'aria-hidden': 'true' }, inicial);
     }
 
-    function badgesCard(ehRecente, rascunho, etapa) {
+    function ehArmaduraSemEquipar(p) {
+        if (!p.fichaGerada || p.equipamento?.armadura) return false;
+        const armaduras = B()?.equipamentos?.armaduras || {};
+        const nomes = new Set(Object.entries(armaduras).filter(([k]) => k !== 'escudo').flatMap(([, v]) => v.map(a => R().canonico(a.nome))));
+        return (p.inventario || []).some(it => it.tipoPersonalizado === 'armadura' || nomes.has(R().canonico(it.nome)));
+    }
+
+    function ehArmaSemAtaque(p) {
+        if (!p.fichaGerada || (p.ataques || []).length > 0) return false;
+        const armas = B()?.equipamentos?.armas || {};
+        const nomes = new Set(Object.values(armas).flatMap(v => v.map(a => R().canonico(a.nome))));
+        return (p.inventario || []).some(it => it.tipoPersonalizado === 'arma' || nomes.has(R().canonico(it.nome)));
+    }
+
+    function badgesCard(ehRecente, rascunho, etapa, faltaEquipar = false) {
         const badges = el('div', { class: 'forja-heroi-badges' });
         if (ehRecente) badges.append(el('span', { class: 'forja-hub-badge recente' }, 'Último utilizado'));
-        badges.append(rascunho
-            ? el('span', { class: 'forja-hub-badge rascunho' }, 'Rascunho · Etapa ' + etapa + ' de 9')
-            : el('span', { class: 'forja-hub-badge concluido' }, 'Ficha pronta'));
+        if (rascunho) badges.append(el('span', { class: 'forja-hub-badge rascunho' }, 'Rascunho · Etapa ' + etapa + ' de 9'));
+        else if (faltaEquipar) badges.append(el('span', { class: 'forja-hub-badge rascunho' }, 'Ficha gerada — falta equipar'));
+        else badges.append(el('span', { class: 'forja-hub-badge concluido' }, 'Ficha pronta'));
         return badges;
     }
 
@@ -151,6 +165,7 @@ const ForjaHub = (() => {
             max,
             pv: p.recursos?.pvAtual ?? max,
             rascunho: !p.fichaGerada,
+            faltaEquipar: ehArmaduraSemEquipar(p) || ehArmaSemAtaque(p),
             etapa,
             ehRecente: Boolean(recenteId && p.detalhes?.id === recenteId),
             ...textosCard(p),
@@ -171,7 +186,7 @@ const ForjaHub = (() => {
         },
         el('div', { class: 'forja-heroi-visual' }, visualCard(p), el('span', { class: 'forja-heroi-nivel' }, 'Nível ' + p.nivel)),
         el('div', { class: 'forja-heroi-corpo' },
-            badgesCard(d.ehRecente, d.rascunho, d.etapa),
+            badgesCard(d.ehRecente, d.rascunho, d.etapa, d.faltaEquipar),
             el('small', {}, d.origem),
             el('h2', {}, d.nome),
             el('p', {}, d.classe),
@@ -246,15 +261,17 @@ const ForjaHub = (() => {
             ),
             el('div', { class: 'forja-hub-acoes' },
                 el('button', { type: 'button', class: 'btn-secundario forja-acao-principal', onclick: acoes.novo }, 'Novo personagem'),
-                el('button', { type: 'button', class: 'btn-secundario', onclick: acoes.importar }, 'Importar ficha'),
-                el('button', { type: 'button', class: 'btn-secundario', onclick: acoes.backup }, 'Exportar coleção (Backup)'),
-                el('button', {
-                    type: 'button',
-                    id: 'forja-btn-lixeira-hub',
-                    'aria-label': 'Abrir lixeira (' + colecao.lixeira.length + ')',
-                    class: 'btn-secundario forja-lixeira-atalho',
-                    onclick: acoes.abrirLixeira,
-                }, acoes.iconeLixeira(), el('span', {}, 'Lixeira'), el('span', { class: 'forja-contador' }, String(colecao.lixeira.length)))
+                el('div', { class: 'forja-hub-utilitarios', role: 'group', 'aria-label': 'Gerenciar coleção' },
+                    el('button', { type: 'button', class: 'btn-secundario forja-hub-util', onclick: acoes.importar }, 'Importar ficha'),
+                    el('button', { type: 'button', class: 'btn-secundario forja-hub-util', onclick: acoes.backup }, 'Exportar coleção (Backup)'),
+                    el('button', {
+                        type: 'button',
+                        id: 'forja-btn-lixeira-hub',
+                        'aria-label': 'Abrir lixeira (' + colecao.lixeira.length + ')',
+                        class: 'btn-secundario forja-hub-util forja-lixeira-atalho',
+                        onclick: acoes.abrirLixeira,
+                    }, acoes.iconeLixeira(), el('span', {}, 'Lixeira'), el('span', { class: 'forja-contador' }, String(colecao.lixeira.length)))
+                )
             )
         );
         hub.append(cab);
@@ -288,6 +305,13 @@ const ForjaHub = (() => {
 
         if (lista.length) hub.append(montarControles(lista, atualizarLista));
         hub.append(grade);
+        hub.append(el('footer', { class: 'forja-hub-rodape' },
+            el('div', { class: 'forja-hub-rodape-info' },
+                el('strong', {}, 'Forja de Personagens 5e · v3.0'),
+                el('span', {}, 'D&D 5e — base 2014 + Patrulheiro Revisado · Projeto independente, não afiliado à Wizards of the Coast.')),
+            el('div', { class: 'forja-hub-rodape-privacidade' },
+                el('span', {}, 'Seus personagens ficam salvos apenas neste navegador.'),
+                el('button', { type: 'button', class: 'forja-link-btn', onclick: acoes.backup }, 'Fazer backup JSON'))));
         atualizarLista();
         if (typeof document !== 'undefined') document.addEventListener('click', () => fecharMenus(), { once: true });
     }

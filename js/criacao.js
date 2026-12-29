@@ -1,6 +1,6 @@
 const ForjaCriacao = (() => {
     'use strict';
-    function criar({ contexto, detalhes, el, campo, botao, aplicar, salvar }) {
+    function criar({ contexto, detalhes, el, campo: _campo, botao, aplicar, salvar }) {
         const Q = ForjaCriacaoRegras, R = ForjaRegras, F = ForjaCampanha;
         const siglas = Object.keys(R.ATRIBUTOS), nomes = ['Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'];
         const ANGULOS = { 1: [0, 0], 6: [0, 180], 2: [-90, 0], 5: [90, 0], 3: [0, -90], 4: [0, 90] };
@@ -83,45 +83,79 @@ const ForjaCriacao = (() => {
             if (indices.length !== 6) throw Error('Conclua as seis rolagens antes de distribuir.');
             atribuir(Object.fromEntries(ordem.map((s, i) => [s, indices[i]])));
         }
-        function painelResumoFinal(destino) {
+        function badgeAtributo(s) {
+            const c = contexto(), calc = R.atributos(c, bancoDnD);
+            const base = calc.origens[s].find(p => p.origem === 'Base')?.valor ?? c.atributos[s];
+            const finalVal = calc.valores[s], bonus = finalVal - base, mod = calc.modificadores[s];
+            return { finalVal, bonus, modTxt: (mod >= 0 ? '+' : '−') + Math.abs(mod) };
+        }
+        function atualizarBadgesManuais() {
+            const c = contexto(), manual = detalhes().metodoAtributos === 'manual';
+            siglas.forEach(s => {
+                const inp = document.getElementById('attr-' + s);
+                if (!inp) return;
+                let badge = inp.parentElement.querySelector('.forja-attr-inline-mod');
+                if (!badge) {
+                    badge = el('small', { class: 'forja-attr-inline-mod' });
+                    inp.parentElement.append(badge);
+                }
+                badge.hidden = !manual;
+                if (!manual) return;
+                const info = badgeAtributo(s);
+                badge.textContent = (info.bonus ? 'Final ' + info.finalVal + ' ' : '') + '(' + info.modTxt + ')';
+            });
+            const rec = document.getElementById('forja-rec-classe-inline');
+            if (rec) rec.hidden = !c.classe;
+        }
+        function painelRecomendacao(destino) {
             const c = contexto();
-            const calc = R.atributos(c, bancoDnD);
             const ajuda = typeof ForjaAjuda !== 'undefined' ? ForjaAjuda : globalThis.ForjaAjuda;
             const guia = ajuda?.guiaClasse(c.classe);
             if (c.classe && guia) {
-                destino.append(el('p', { class: 'forja-recomendacao-box' },
+                destino.append(el('p', { id: 'forja-rec-classe-inline', class: 'forja-recomendacao-box' },
                     el('span', { class: 'forja-badge-rec' }, 'Recomendação'),
                     ' Prioridade sugerida para ' + c.classe + ': ' + guia.atributos.join(' › ') + '.'));
             }
-            const grade = el('div', { class: 'forja-atributos-resumo-live', 'aria-label': 'Resumo de base, bônus e modificadores finais' });
-            siglas.forEach((s, i) => {
-                const base = calc.origens[s].find(p => p.origem === 'Base')?.valor ?? c.atributos[s];
-                const finalVal = calc.valores[s];
-                const bonus = finalVal - base;
-                const mod = calc.modificadores[s];
-                grade.append(el('div', { class: 'forja-attr-live-card' },
-                    el('small', {}, nomes[i].slice(0, 3).toUpperCase()),
-                    el('strong', {}, (mod >= 0 ? '+' : '−') + Math.abs(mod)),
-                    el('span', {}, 'Final ' + finalVal + (bonus ? ' (Base ' + base + ' ' + (bonus > 0 ? '+' : '') + bonus + ')' : ' (Base ' + base + ')'))));
-            });
-            destino.append(grade);
+        }
+        function trocarMetodo(v, metodoAtual) {
+            const d = detalhes();
+            guardarMapaAtual(metodoAtual);
+            d.metodoAtributos = v; selecionado = null;
+            if (['padrao', 'rolagem'].includes(v)) { d.escolhas.distribuicoes ??= {}; d.escolhas.distribuicoes[v] ??= {}; }
+            restaurarMapa(v);
+            aplicar(); salvar();
+            if (v !== metodoAtual) mostrarToast('Método alterado. Os valores do método anterior continuam preservados.', 'sucesso');
+        }
+        function renderMetodosCards(destino, metodo) {
+            const opcoes = [['manual', 'Valores informados'], ['padrao', 'Conjunto padrão'], ['pontos', 'Compra de 27 pontos'], ['rolagem', '4d6, descartar o menor']];
+            const sel = el('select', { id: 'forja-metodo-atributos', 'data-forja-sem-seletor': 'true', hidden: true, 'aria-hidden': 'true', tabIndex: -1 },
+                opcoes.map(([v, t]) => el('option', { value: v, selected: v === metodo }, t)));
+            sel.value = metodo;
+            sel.addEventListener('change', () => trocarMetodo(sel.value, detalhes().metodoAtributos));
+            const grupo = el('div', { class: 'forja-metodos-grid', role: 'radiogroup', 'aria-label': 'Método de atributos' },
+                opcoes.map(([v, t]) => {
+                    const ativo = v === metodo;
+                    const radio = el('input', { type: 'radio', name: 'forja-metodo-radio', value: v, checked: ativo, onchange: () => trocarMetodo(v, metodo) });
+                    return el('label', { class: 'forja-metodo-card' + (ativo ? ' ativo' : '') },
+                        radio,
+                        el('span', { class: 'forja-metodo-card-corpo' },
+                            el('strong', {}, t),
+                            el('small', {}, DESCRICOES_METODO[v] || '')));
+                }));
+            destino.append(sel, grupo);
         }
         function renderAtributos(destino) {
-            const d = detalhes(), metodo = d.metodoAtributos;
+            const metodo = detalhes().metodoAtributos;
             origem().hidden = metodo !== 'manual';
-            const selMetodo = campo('Método de atributos', 'forja-metodo-atributos', metodo, v => {
-                guardarMapaAtual(d.metodoAtributos);
-                d.metodoAtributos = v; selecionado = null;
-                if (['padrao', 'rolagem'].includes(v)) { d.escolhas.distribuicoes ??= {}; d.escolhas.distribuicoes[v] ??= {}; }
-                restaurarMapa(v);
-                aplicar(); salvar();
-                if (v !== metodo) mostrarToast('Método alterado. Os valores do método anterior continuam preservados.', 'sucesso');
-            }, { opcoes: [['manual', 'Valores informados'], ['padrao', 'Conjunto padrão'], ['pontos', 'Compra de 27 pontos'], ['rolagem', '4d6, descartar o menor']] });
-            destino.append(selMetodo, el('p', { class: 'forja-nota forja-metodo-desc' }, DESCRICOES_METODO[metodo] || ''));
+            renderMetodosCards(destino, metodo);
+            if (metodo === 'manual') {
+                destino.append(el('p', { class: 'forja-nota forja-metodo-desc' }, 'Modo livre: qualquer valor inteiro de 1 a 20 é válido (10 em todos os atributos permite avançar).'));
+            }
             if (metodo === 'pontos') renderPontos(destino);
             else if (metodo === 'rolagem') renderRolagens(destino);
             if (['padrao', 'rolagem'].includes(metodo) && valores().length === 6) renderDistribuicao(destino);
-            painelResumoFinal(destino);
+            painelRecomendacao(destino);
+            atualizarBadgesManuais();
         }
         function renderDistribuicao(destino) {
             destino.append(el('p', { class: 'forja-nota' }, 'Toque em um valor disponível e depois no atributo que vai recebê-lo.'));
@@ -135,10 +169,16 @@ const ForjaCriacao = (() => {
                 }));
             });
             const grade = el('div', { class: 'forja-atributos-escolha' });
-            siglas.forEach((s, i) => grade.append(botao(nomes[i] + ' · ' + (m[s] === undefined ? 'Escolher' : valores()[m[s]]), () => {
-                if (selecionado === null) throw Error('Escolha primeiro um dos valores disponíveis.');
-                atribuir(Q.distribuir(valores(), mapa(), selecionado, s));
-            }, { id: 'forja-atribuir-' + s, class: 'forja-atributo-escolha' + (m[s] === undefined ? ' pendente' : ''), 'aria-label': 'Atribuir ' + nomes[i] })));
+            siglas.forEach((s, i) => {
+                const info = m[s] === undefined ? null : badgeAtributo(s);
+                const rotulo = info
+                    ? nomes[i] + ' · ' + valores()[m[s]] + ' (' + info.modTxt + ')' + (info.bonus ? ' → ' + info.finalVal : '')
+                    : nomes[i] + ' · Escolher';
+                grade.append(botao(rotulo, () => {
+                    if (selecionado === null) throw Error('Escolha primeiro um dos valores disponíveis.');
+                    atribuir(Q.distribuir(valores(), mapa(), selecionado, s));
+                }, { id: 'forja-atribuir-' + s, class: 'forja-atributo-escolha' + (m[s] === undefined ? ' pendente' : ''), 'aria-label': 'Atribuir ' + nomes[i] }));
+            });
             const faltam = siglas.filter(s => m[s] === undefined).length;
             const status = faltam ? el('p', { class: 'forja-erro-inline', role: 'status' }, 'Faltam ' + faltam + ' atributo(s) para concluir a distribuição.') : el('p', { class: 'forja-ok' }, '✓ Todos os seis valores foram atribuídos.');
             destino.append(banco, grade, status, botao('Sugerir distribuição pela classe', sugerir, { id: 'forja-sugerir-atributos' }));
@@ -165,7 +205,8 @@ const ForjaCriacao = (() => {
             siglas.forEach((s, i) => {
                 const alterar = delta => { const novo = Q.alterarPonto(contexto().atributos, s, delta); document.getElementById('attr-' + s).value = novo[s]; guardarMapaAtual('pontos'); atualizar(); };
                 let aumentar = true; try { Q.alterarPonto(a, s, 1); } catch (_) { aumentar = false; }
-                grade.append(el('div', { class: 'forja-ponto-atributo' }, el('strong', {}, nomes[i]), el('div', {}, botao('−', () => alterar(-1), { id: 'forja-ponto-' + s + '-menos', 'aria-label': 'Diminuir ' + nomes[i], disabled: a[s] <= 8 }), el('output', {}, String(a[s])), botao('+', () => alterar(1), { id: 'forja-ponto-' + s + '-mais', 'aria-label': 'Aumentar ' + nomes[i], disabled: !aumentar })), el('small', {}, 'Custo: ' + Q.custoPontos({ ...Object.fromEntries(siglas.map(x => [x, 8])), [s]: a[s] }))));
+                const info = badgeAtributo(s);
+                grade.append(el('div', { class: 'forja-ponto-atributo' }, el('strong', {}, nomes[i] + ' (' + info.modTxt + ')'), el('div', {}, botao('−', () => alterar(-1), { id: 'forja-ponto-' + s + '-menos', 'aria-label': 'Diminuir ' + nomes[i], disabled: a[s] <= 8 }), el('output', {}, String(a[s])), botao('+', () => alterar(1), { id: 'forja-ponto-' + s + '-mais', 'aria-label': 'Aumentar ' + nomes[i], disabled: !aumentar })), el('small', {}, 'Custo: ' + Q.custoPontos({ ...Object.fromEntries(siglas.map(x => [x, 8])), [s]: a[s] }) + (info.bonus ? ' · Final ' + info.finalVal : ''))));
             });
             destino.append(grade, el('p', { class: 'forja-nota' }, 'Valores de 8 a 15. Custos: 8→0, 9→1, 10→2, 11→3, 12→4, 13→5, 14→7, 15→9.'));
         }

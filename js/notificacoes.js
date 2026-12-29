@@ -22,7 +22,7 @@ function mostrarToast(mensagem, tipo = 'aviso') {
     toast.querySelector('.toast-mensagem').textContent = mensagem;
     toast.querySelector('.toast-icone').textContent = tipo === 'sucesso' ? '✓' : '!';
     requestAnimationFrame(() => toast.classList.add('visivel'));
-    temporizadorToast = setTimeout(fecharToast, 3500);
+    temporizadorToast = setTimeout(fecharToast, 5500);
 }
 
 function fecharToast() {

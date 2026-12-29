@@ -26,6 +26,7 @@ const ForjaSeletores = (() => {
     function opcoesSelect(origem) {
         return [...origem.options].filter(o => !o.hidden && !o.closest('optgroup[hidden]') && !ehPlaceholder(o)).map(o => ({
             valor: o.value, texto: o.textContent,
+            descricao: o.dataset?.descricao || '',
             desabilitada: o.disabled || !!o.closest('optgroup[disabled]')
         }));
     }
@@ -41,9 +42,8 @@ const ForjaSeletores = (() => {
         const nome = rotulo(origem);
         const selecionada = registro.opcoes().find(o => o.valor === origem.value);
         const texto = selecionada?.texto || 'Selecionar';
-        const conteudo = nome + ': ' + texto;
-        if (botao.textContent !== conteudo) botao.textContent = conteudo;
-        const acessivel = 'Escolher ' + conteudo;
+        if (botao.textContent !== texto) botao.textContent = texto;
+        const acessivel = 'Escolher ' + nome + ': ' + texto;
         if (botao.getAttribute('aria-label') !== acessivel) botao.setAttribute('aria-label', acessivel);
         if (botao.disabled !== origem.disabled) botao.disabled = origem.disabled;
         if (botao.hidden !== origem.hidden) botao.hidden = origem.hidden;
@@ -54,15 +54,38 @@ const ForjaSeletores = (() => {
         registro.origem.dispatchEvent(new Event('change', {bubbles:true}));
         atualizar();
     }
+    function montarOpcao(registro, o, idx, encerrar) {
+        const opcao = criar('button', 'forja-seletor-opcao' + (o.descricao ? ' com-desc' : ''));
+        opcao.type = 'button';
+        opcao.setAttribute('role', 'option');
+        opcao.setAttribute('aria-selected', String(o.valor === registro.origem.value));
+        opcao.disabled = !!o.desabilitada;
+        if (o.descricao) {
+            const descId = 'forja-sel-desc-' + idx;
+            opcao.setAttribute('aria-label', o.texto);
+            opcao.setAttribute('aria-describedby', descId);
+            const desc = criar('small', 'forja-seletor-opcao-desc', o.descricao);
+            desc.id = descId;
+            opcao.append(criar('span', 'forja-seletor-opcao-titulo', o.texto), desc);
+        } else {
+            opcao.textContent = o.texto;
+        }
+        opcao.addEventListener('click', () => {emitir(registro, o.valor); encerrar();});
+        return opcao;
+    }
     function abrir(registro) {
         if (registro.origem.disabled) return;
+        const semBusca = registro.origem.hasAttribute('data-forja-sem-busca');
         const dialogo = criar('dialog', 'forja-seletor-dialogo');
         dialogo.setAttribute('aria-label', rotulo(registro.origem));
         const titulo = criar('h2', '', rotulo(registro.origem));
-        const busca = criar('input', 'forja-seletor-busca');
-        busca.type = 'search';
-        busca.placeholder = 'Buscar opções';
-        busca.setAttribute('aria-label', 'Buscar opções');
+        titulo.tabIndex = -1;
+        const busca = semBusca ? null : criar('input', 'forja-seletor-busca');
+        if (busca) {
+            busca.type = 'search';
+            busca.placeholder = 'Buscar opções';
+            busca.setAttribute('aria-label', 'Buscar opções');
+        }
         const lista = criar('div', 'forja-seletor-lista');
         lista.setAttribute('role', 'listbox');
         lista.setAttribute('aria-label', titulo.textContent);
@@ -82,27 +105,21 @@ const ForjaSeletores = (() => {
             navegar(e, lista, busca);
         });
         const render = () => {
-            const termo = busca.value.toLocaleLowerCase('pt-BR');
+            const termo = busca ? busca.value.toLocaleLowerCase('pt-BR') : '';
             lista.replaceChildren();
-            registro.opcoes().filter(o => o.texto.toLocaleLowerCase('pt-BR').includes(termo)).forEach(o => {
-                const opcao = criar('button', 'forja-seletor-opcao', o.texto);
-                opcao.type = 'button';
-                opcao.setAttribute('role', 'option');
-                opcao.setAttribute('aria-selected', String(o.valor === registro.origem.value));
-                opcao.disabled = !!o.desabilitada;
-                opcao.addEventListener('click', () => {emitir(registro, o.valor); encerrar();});
-                lista.append(opcao);
+            registro.opcoes().filter(o => o.texto.toLocaleLowerCase('pt-BR').includes(termo) || (o.descricao && o.descricao.toLocaleLowerCase('pt-BR').includes(termo))).forEach((o, idx) => {
+                lista.append(montarOpcao(registro, o, idx, encerrar));
             });
             if (!lista.children.length) lista.append(criar('p', '', 'Nenhuma opção encontrada.'));
         };
-        busca.addEventListener('input', render);
-        dialogo.append(titulo, busca, lista, fechar);
+        if (busca) busca.addEventListener('input', render);
+        dialogo.append(titulo, ...(busca ? [busca] : []), lista, fechar);
         document.body.append(dialogo);
         render();
         registro.botao.setAttribute('aria-expanded', 'true');
         if (dialogo.showModal) dialogo.showModal();
         else dialogo.setAttribute('open', '');
-        busca.focus();
+        (busca || lista.querySelector('button:not(:disabled)') || titulo).focus();
     }
     function navegar(e, lista, busca) {
         const botoes = [...lista.querySelectorAll('button:not(:disabled)')];

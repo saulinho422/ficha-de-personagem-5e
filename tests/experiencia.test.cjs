@@ -172,8 +172,10 @@ test('sub-raça é opcional e escolher Humano pergunta sobre Humano Variante em 
  app.eval('ForjaInterface.editar(2)');
  clicar(app,'Escolher Raça: Elfo');
  clicar(app,'Humano',d.querySelector('#forja-dialogo'));
- assert.equal(d.querySelector('#forja-dialogo-titulo').textContent,'Ativar Humano Variante?');
- clicar(app,'Sim, ativar Humano Variante',d.querySelector('#forja-dialogo'));
+ assert.equal(d.querySelector('#forja-dialogo-titulo').textContent,'Escolha a versão de Humano');
+ const radVar=d.querySelector('#forja-dialogo input[type="radio"][value="variante"]');
+ radVar.checked=true;radVar.dispatchEvent(new app.w.Event('change',{bubbles:true}));
+ clicar(app,'Confirmar escolha',d.querySelector('#forja-dialogo'));
  assert.equal(app.eval('contextoDaFicha().raca'),'Humano Variante');
  assert.equal(app.eval('detalhesFicha.opcoes.humanoVariante'),true);
 });

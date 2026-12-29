@@ -5,6 +5,10 @@ async function abrir(page,estado=ficha()){
  await page.goto('/');await expect(page.locator('#ficha-completa')).toBeVisible();
 }
 async function escolher(page,nome,valor){
+ if(nome==='Método de atributos'){
+  await page.getByRole('radio',{name:new RegExp(valor)}).check();
+  return;
+ }
  await page.getByRole('button',{name:new RegExp('^Escolher '+nome+':')}).click();
  const dialogo=page.locator('.forja-seletor-dialogo');
  await expect(dialogo).toBeVisible();
@@ -58,11 +62,11 @@ test('picker móvel permite pesquisar, escolher e voltar pelo teclado',async({pa
  await page.locator('#forja-dialogo').getByRole('searchbox',{name:'Buscar opções'}).fill('Mago');
  await page.locator('#forja-dialogo').getByRole('option',{name:'Mago',exact:true}).click();
  await expect(page.locator('#select-classe')).toHaveValue('Mago');
- await page.getByRole('button',{name:/^Escolher Escolha a sub-raça:/}).click();
+ await page.getByRole('button',{name:/^Escolher Sub-raça:/}).click();
  await page.locator('#forja-dialogo').getByRole('searchbox',{name:'Buscar opções'}).fill('Elfo da Floresta');
  await page.locator('#forja-dialogo').getByRole('option',{name:'Elfo da Floresta',exact:true}).click();
  await expect(page.locator('#select-subraca')).toHaveValue('Elfo da Floresta');
- const botao=page.getByRole('button',{name:/^Escolher Escolha a sub-raça:/});
+ const botao=page.getByRole('button',{name:/^Escolher Sub-raça:/});
  await botao.click();
  await page.keyboard.press('Escape');await expect(botao).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

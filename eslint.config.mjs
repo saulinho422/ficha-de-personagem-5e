@@ -55,9 +55,9 @@ export default [
         ...Object.fromEntries([
           'abrirModalProgressao', 'alternarEquipamento', 'BONUS_ATRIBUTOS_TALENTOS',
           'calcularDadosAtaque', 'capturarEstado', 'configuracaoPericiasClasse',
-          'contextoDaFicha', 'equipamentoAtivo', 'formatarBonus', 'iniciarPersonagem',
+          'contextoDaFicha', 'equipamentoAtivo', 'equiparEGerarAtaquesDoKit', 'formatarBonus', 'iniciarPersonagem',
           'listarArmasBanco', 'localizarArmadura', 'mostrarEtapa',
-          'novoId', 'obterIncrementosPendentes', 'recalcularFicha', 'restaurarEstado', 'salvarEstado',
+          'novoId', 'obterArmaBanco', 'obterIncrementosPendentes', 'recalcularFicha', 'restaurarEstado', 'salvarEstado',
           'atualizarDisplayPV', 'abrirModalEquipamentos', 'mudarCategoriaModal',
           'fecharModalNivel', 'fecharModalPV', 'fecharModalAtaque',
           'fecharModalProgressao', 'fecharModalTraco', 'fecharModalProficiencia',

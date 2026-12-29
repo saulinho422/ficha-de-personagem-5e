@@ -112,7 +112,7 @@ test('painel admin cadastra entidades, edita e posiciona imagens e integra com a
   await catalogoDialogo.getByRole('option', { name: 'Aasimar Teste', exact: true }).click();
   await page.getByRole('button', { name: /^Escolher Classe:/ }).click();
   await page.locator('#forja-dialogo').getByRole('option', { name: 'Artífice Teste', exact: true }).click();
-  await page.getByRole('button', { name: /^Escolher Escolha a sub-raça:/ }).click();
+  await page.getByRole('button', { name: /^Escolher Sub-raça:/ }).click();
   await page.locator('#forja-dialogo').getByRole('option', { name: 'Protetor Teste', exact: true }).click();
   await expect(page.locator('#select-subraca')).toHaveValue('Protetor Teste');
   await expect(page.locator('#select-antecedente option[value="Cronista Teste"]')).toHaveCount(1);

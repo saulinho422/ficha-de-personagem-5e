@@ -76,13 +76,13 @@ const ForjaInventarioUX = (() => {
 
     function painelFinancas(c, api, prefixo) {
         const p = F().peso(c, B());
-        const totalOuro = (F().dinheiroEmCobre(c.detalhes.moedas) / 100).toFixed(2).replace(/\.00$/, '');
+        const totalOuro = R().formatarNumero(F().dinheiroEmCobre(c.detalhes.moedas) / 100, 1);
         const cons = c.inventario.filter(x => R().ehConsumivel(x)).length;
         const emUso = c.inventario.filter(x => classificarItem(x, c, api).emUso).length;
 
         const resumo = el('div', { class: 'forja-inventario-resumo-topo forja-inv-metricas-4' },
             el('div', { class: 'forja-inv-metrica' }, el('small', {}, 'Carteira'), el('strong', {}, totalOuro + ' PO')),
-            el('div', { class: 'forja-inv-metrica' }, el('small', {}, 'Carga'), el('strong', {}, p.total.toFixed(1).replace(/\.0$/, '') + ' / ' + p.capacidade + ' kg')),
+            el('div', { class: 'forja-inv-metrica' }, el('small', {}, 'Carga'), el('strong', {}, R().formatarNumero(p.total, 1) + ' / ' + R().formatarNumero(p.capacidade, 1) + ' kg')),
             el('div', { class: 'forja-inv-metrica' }, el('small', {}, 'Situação'), el('strong', {}, p.faixa)),
             el('div', { class: 'forja-inv-metrica' }, el('small', {}, 'Em uso / Consumíveis'), el('strong', {}, emUso + ' / ' + cons)));
 
@@ -104,7 +104,7 @@ const ForjaInventarioUX = (() => {
         const regras = el('details', { class: 'forja-detalhes' },
             el('summary', {}, 'Conversão de moedas e regras de carga'),
             el('p', { class: 'forja-nota' }, '1 PO = 10 PP = 100 PC • 1 PE = 5 PP • 1 PL = 10 PO'),
-            el('p', { class: 'forja-nota' }, 'Moedas: ' + p.moedas.toFixed(2) + ' kg • Empurrar/arrastar/erguer: ' + p.empurrar + ' kg.'),
+            el('p', { class: 'forja-nota' }, 'Moedas: ' + R().formatarNumero(p.moedas, 1) + ' kg • Empurrar/arrastar/erguer: ' + R().formatarNumero(p.empurrar, 1) + ' kg.'),
             campoSelect({
                 rotulo: 'Sobrecarga variante',
                 id: prefixo + '-sobrecarga',
@@ -153,7 +153,7 @@ const ForjaInventarioUX = (() => {
 
     function montarItemRow(item, c, api) {
         const k = classificarItem(item, c, api);
-        const pesoItem = (item.peso * item.quantidade).toFixed(1).replace(/\.0$/, '');
+        const pesoItem = R().formatarNumero(item.peso * item.quantidade, 1);
         const tags = [];
         if (c.detalhes.equipados?.mao1 === item.id) tags.push('Mão principal');
         if (c.detalhes.equipados?.mao2 === item.id) tags.push('Outra mão');
