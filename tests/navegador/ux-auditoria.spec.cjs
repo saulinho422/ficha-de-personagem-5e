@@ -220,7 +220,7 @@ test('service worker carrega offline, preserva caches externos e 7 viewports fic
 
         if (browserName === 'webkit') {
             // Limitação do WebKit WinCairo no Playwright: setOffline(true) aborta page.reload antes do intercept de SW.
-            expect(diagSW.chaves).toContain('forja-5e-pwa-v9');
+            expect(diagSW.chaves).toContain('forja-5e-pwa-v10');
             expect(diagSW.indexStatus).toBe(200);
             expect(await page.evaluate(() => caches.has('cache-externo-teste'))).toBe(true);
         } else {

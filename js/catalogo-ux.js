@@ -44,7 +44,7 @@ const ForjaCatalogoUX = (() => {
     function pillsRaca(nome, dado) {
         const pills = el('div', { class: 'forja-origem-pills' },
             ...formatarBonusRaca(nome, dado).map(b => el('span', { class: 'forja-origem-pill destaque' }, b)));
-        if (dado.deslocamento) pills.append(el('span', { class: 'forja-origem-pill' }, 'Desloc. ' + dado.deslocamento + ' m'));
+        if (dado.deslocamento) pills.append(el('span', { class: 'forja-origem-pill' }, 'Desloc. ' + R().formatarNumero(dado.deslocamento, 1) + ' m'));
         if (dado.idiomas?.length) pills.append(el('span', { class: 'forja-origem-pill' }, 'Idiomas: ' + dado.idiomas.join(', ')));
         return pills;
     }
@@ -61,7 +61,7 @@ const ForjaCatalogoUX = (() => {
     function btnComparar({ ativo, rotulo, onClick }) {
         return el('button', {
             type: 'button',
-            class: 'btn-secundario forja-btn-comparar' + (ativo ? ' ativo' : ''),
+            class: 'btn-secundario forja-btn-comparar forja-btn-comparar-sutil' + (ativo ? ' ativo' : ''),
             'aria-pressed': String(ativo),
             onclick: onClick,
         }, rotulo);
@@ -77,7 +77,7 @@ const ForjaCatalogoUX = (() => {
         const btnComp = ehSubraca ? null : btnComparar({ ativo: comparando, rotulo: comparando ? '✓ Comparando' : 'Comparar', onClick: () => onComparar(nome) });
         const btnTxt = selecionado ? '✓ Selecionado' : 'Escolher';
 
-        return el('article', { class: 'forja-origem-catalogo-card clicavel' + (selecionado ? ' selecionado' : ''), onclick: e => cliqueCard(e, () => onSelecionar(nome)) },
+        return el('article', { class: 'forja-origem-catalogo-card clicavel' + (selecionado ? ' selecionado' : ''), 'data-opcao': nome, title: 'Clique para escolher ' + nome, onclick: e => cliqueCard(e, () => onSelecionar(nome)) },
             quadroArte(ehSubraca ? 'subracas' : 'racas', nome, '', quadroFn),
             el('div', { class: 'forja-origem-card-corpo' },
                 el('h3', {}, nome),
@@ -105,7 +105,7 @@ const ForjaCatalogoUX = (() => {
         const attrsTxt = guia.atributos.slice(0, 2).join(', ') || 'Livre';
         const btnEsc = selecionado ? '✓ Selecionado' : 'Escolher';
 
-        return el('article', { class: 'forja-origem-catalogo-card clicavel' + (selecionado ? ' selecionado' : ''), onclick: e => cliqueCard(e, () => onSelecionar(nome)) },
+        return el('article', { class: 'forja-origem-catalogo-card clicavel' + (selecionado ? ' selecionado' : ''), 'data-opcao': nome, title: 'Clique para escolher ' + nome, onclick: e => cliqueCard(e, () => onSelecionar(nome)) },
             quadroArte('classes', nome, 'd' + dado.dadoVida, quadroFn),
             el('div', { class: 'forja-origem-card-corpo' },
                 el('div', { class: 'forja-origem-pills' },
@@ -125,7 +125,7 @@ const ForjaCatalogoUX = (() => {
     function cardSubclasse({ nome, classeAtual, atual, onSelecionar, quadroFn }) {
         const nv = R().nivelSubclasse(classeAtual);
         const desc = OP().descricoesSubclasses?.[nome] || ('Especialização de ' + classeAtual + '.');
-        return el('article', { class: 'forja-origem-catalogo-card clicavel' + (atual === nome ? ' selecionado' : ''), onclick: e => cliqueCard(e, () => onSelecionar(nome)) },
+        return el('article', { class: 'forja-origem-catalogo-card clicavel' + (atual === nome ? ' selecionado' : ''), 'data-opcao': nome, title: 'Clique para escolher ' + nome, onclick: e => cliqueCard(e, () => onSelecionar(nome)) },
             quadroArte('subclasses', nome, classeAtual + ' · Nv ' + nv, quadroFn),
             el('div', { class: 'forja-origem-card-corpo' },
                 el('h3', {}, nome),
@@ -145,7 +145,7 @@ const ForjaCatalogoUX = (() => {
             ]
             : [
                 ['Bônus de atributo', n => formatarBonusRaca(n, banco.racas[n]).join('; ')],
-                ['Deslocamento', n => (banco.racas[n].deslocamento || 9) + ' m'],
+                ['Deslocamento', n => R().formatarNumero(banco.racas[n].deslocamento || 9, 1) + ' m'],
                 ['Traços raciais', n => (banco.racas[n].caracteristicas || []).join(', ') || '—'],
                 ['Sub-raças', n => Object.keys(banco.racas[n].subracas || {}).length || 'Nenhuma'],
             ];

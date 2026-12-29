@@ -149,7 +149,7 @@ function renderOrigem(){
     el('h4',{},c.raca==='Humano Variante'?'Humano (Variante)':(c.raca||'Escolha sua Raça')),
     dadoRaca?el('div',{class:'forja-origem-pills'},...formatarBonusRaca(c.raca,dadoRaca).map(b=>el('span',{class:'forja-origem-pill destaque'},b)),el('span',{class:'forja-origem-pill'},nTracos+(nTracos===1?' traço racial':' traços raciais'))):el('ul',{class:'forja-origem-beneficios'},el('li',{},'Bônus iniciais nos atributos'),el('li',{},'Deslocamento e sentidos'),el('li',{},'Idiomas e traços raciais')),
     el('div',{class:'forja-origem-card-acoes'},
-     botao(c.raca?'Trocar Raça':'Escolher Raça',()=>abrirCatalogoOrigem('raca'),{id:'forja-btn-origem-raca',class:'btn-secundario forja-acao-principal','aria-label':'Escolher Raça: '+(c.raca||'Selecionar')}),
+     botao(c.raca?'Trocar Raça':'Escolher Raça',()=>abrirCatalogoOrigem('raca'),{id:'forja-btn-origem-raca',class:'btn-secundario forja-origem-acao'+(!c.raca?' pendente':''),'aria-label':'Escolher Raça: '+(c.raca||'Selecionar')}),
      ['Humano','Humano Variante'].includes(c.raca)?botao(c.raca==='Humano Variante'?'Trocar variante':'Humano Variante',perguntarHumanoVariante):null
     )
    )
@@ -163,7 +163,7 @@ function renderOrigem(){
     el('h4',{},c.classe||'Escolha sua Classe'),
     dadoClasse?el('div',{class:'forja-origem-pills'},el('span',{class:'forja-origem-pill destaque'},'Dado d'+dadoClasse.dadoVida),el('span',{class:'forja-origem-pill'},'Salvaguardas: '+salvas),typeof ForjaAjuda!=='undefined'?el('span',{class:'forja-origem-pill'},'Foco: '+ForjaAjuda.guiaClasse(c.classe).atributos.slice(0,2).join(', ')):null):el('ul',{class:'forja-origem-beneficios'},el('li',{},'Dado de Vida (d6 a d12) e salvaguardas'),el('li',{},'Armas, armaduras e perícias'),el('li',{},'Habilidades de combate ou magia')),
     el('div',{class:'forja-origem-card-acoes'},
-     botao(c.classe?'Trocar Classe':'Escolher Classe',()=>abrirCatalogoOrigem('classe'),{id:'forja-btn-origem-classe',class:'btn-secundario forja-acao-principal','aria-label':'Escolher Classe: '+(c.classe||'Selecionar')})
+     botao(c.classe?'Trocar Classe':'Escolher Classe',()=>abrirCatalogoOrigem('classe'),{id:'forja-btn-origem-classe',class:'btn-secundario forja-origem-acao'+(!c.classe?' pendente':''),'aria-label':'Escolher Classe: '+(c.classe||'Selecionar')})
     )
    )
   );
@@ -181,7 +181,7 @@ function renderOrigem(){
     el('p',{},dadoSub?(O.descricoesSubracas?.[c.subraca]||'Sub-raça selecionada.'):temSubracas?'Opcional: escolha uma linhagem de '+racaBase+' ou siga apenas com a raça base.':(['Humano','Humano Variante'].includes(c.raca)?'Humanos não têm sub-raça, mas oferecem a opção Humano Variante.':'A raça '+c.raca+' possui linhagem única.')),
     dadoSub?el('div',{class:'forja-origem-pills'},...formatarBonusRaca(c.subraca,dadoSub).map(b=>el('span',{class:'forja-origem-pill destaque'},b))):null,
     el('div',{class:'forja-origem-card-acoes'},
-     temSubracas?botao(c.subraca?'Trocar Sub-raça':'Escolher Sub-raça',()=>abrirCatalogoOrigem('subraca'),{id:'forja-btn-origem-subraca',class:'btn-secundario forja-acao-principal','aria-label':'Escolher Sub-raça: '+(c.subraca||'Opcional')}):null,
+     temSubracas?botao(c.subraca?'Trocar Sub-raça':'Escolher Sub-raça',()=>abrirCatalogoOrigem('subraca'),{id:'forja-btn-origem-subraca',class:'btn-secundario forja-origem-acao','aria-label':'Escolher Sub-raça: '+(c.subraca||'Opcional')}):null,
      temSubracas&&c.subraca?botao('Remover sub-raça',()=>selecionarOrigem('subraca','')):null,
      ['Humano','Humano Variante'].includes(c.raca)?botao('Alterar variante',perguntarHumanoVariante):null,
      botao('Trocar Raça',()=>{parteOrigem=1;abrirCatalogoOrigem('raca');})
@@ -198,7 +198,7 @@ function renderOrigem(){
     el('h4',{},tituloSub),
     el('p',{},descSub),
     el('div',{class:'forja-origem-card-acoes'},
-     liberaSub?botao(c.subclasse?'Trocar Subclasse':'Escolher Subclasse',()=>abrirCatalogoOrigem('subclasse'),{id:'forja-btn-origem-subclasse',class:'btn-secundario forja-acao-principal','aria-label':'Escolher Subclasse: '+(c.subclasse||'Selecionar')}):null,
+     liberaSub?botao(c.subclasse?'Trocar Subclasse':'Escolher Subclasse',()=>abrirCatalogoOrigem('subclasse'),{id:'forja-btn-origem-subclasse',class:'btn-secundario forja-origem-acao'+(!c.subclasse?' pendente':''),'aria-label':'Escolher Subclasse: '+(c.subclasse||'Selecionar')}):null,
      botao('Trocar Classe',()=>{parteOrigem=1;abrirCatalogoOrigem('classe');})
     )
    )
@@ -303,7 +303,7 @@ function iniciar(){
  ];
  document.querySelector('[data-etapa="5"] .acoes-etapa button:last-child').textContent='Continuar';document.querySelector('[data-etapa="5"] .acoes-etapa button:last-child').onclick=()=>{mostrarEtapa(6);renderizar();};
  document.querySelector('[data-passo="5"]').lastChild.textContent=' Antecedente';
- metasEtapas.forEach(([nome,id,regra,dica],i)=>{const n=i+6;document.querySelector('.progresso-criacao').append(el('button',{type:'button',class:'passo-indicador futura','data-passo':n,disabled:true},el('span',{},String(n)),' '+nome));const etapa=el('section',{class:'etapa-criacao','data-etapa':n},el('div',{class:'forja-etapa-meta'},el('span',{class:'forja-etapa-passo'},'Etapa '+n+' de 9'),el('span',{class:'forja-badge-regra'},regra)),el('h3',{class:'titulo-secao'},nome),el('p',{class:'dica-etapa'},dica),el('div',{class:'forja-resumo-etapa','aria-label':'Resumo das escolhas anteriores'}),el('div',{id}),el('div',{class:'acoes-etapa'},botao('Voltar',()=>{mostrarEtapa(n===9&&!temMagiasNaCriacao()?7:n-1);renderizar();}),botao(n===9?'Gerar ficha':'Continuar',()=>{if(n===9){const erros=pendencias();if(erros.length){mostrarToast(erros[0].mensagem);return;}iniciarPersonagem();}else{if(n===6&&!validarAtributos())return;mostrarEtapa(n===7&&!temMagiasNaCriacao()?9:n+1);renderizar();}},{class:'btn-primario btn-inline'})));$('criacao-rapida').append(etapa);});
+ metasEtapas.forEach(([nome,id,regra,dica],i)=>{const n=i+6;document.querySelector('.progresso-criacao').append(el('button',{type:'button',class:'passo-indicador futura','data-passo':n,disabled:true},el('span',{},String(n)),' '+nome));const etapa=el('section',{class:'etapa-criacao','data-etapa':n},el('div',{class:'forja-etapa-meta'},el('span',{class:'forja-etapa-passo'},'Etapa '+n+' de 9'),el('span',{class:'forja-badge-regra'},regra)),el('h3',{class:'titulo-secao'},nome),el('p',{class:'dica-etapa'},dica),el('div',{class:'forja-resumo-etapa','aria-label':'Resumo das escolhas anteriores'}),el('div',{id}),n===9?el('small',{id:'forja-motivo-gerar',class:'forja-nota forja-motivo-gerar',role:'status',hidden:true}):null,el('div',{class:'acoes-etapa'},botao('Voltar',()=>{mostrarEtapa(n===9&&!temMagiasNaCriacao()?7:n-1);renderizar();}),botao(n===9?'Gerar ficha':'Continuar',()=>{if(n===9){const erros=pendencias();if(erros.length){mostrarToast(erros[0].mensagem);return;}iniciarPersonagem();}else{if(n===6&&!validarAtributos())return;mostrarEtapa(n===7&&!temMagiasNaCriacao()?9:n+1);renderizar();}},{class:'btn-primario btn-inline',...(n===9?{id:'forja-btn-gerar-ficha'}:{})})) );$('criacao-rapida').append(etapa);});
  vincularCliqueStepper();
  anexarAjudasInterface();
  const abas=[...document.querySelectorAll('.menu-abas .btn-aba')];
@@ -381,12 +381,28 @@ function atualizarResumoEtapas(c){
 }
 function capturarDetailsAbertos(){const mapa=new Set();document.querySelectorAll('#ficha-completa details[open] > summary').forEach(s=>{const t=s.textContent.replace(/\s*\(\d+\)\s*$/,'').trim();if(t)mapa.add(t);});return mapa;}
 function restaurarDetailsAbertos(mapa){if(!mapa.size)return;document.querySelectorAll('#ficha-completa details > summary').forEach(s=>{const t=s.textContent.replace(/\s*\(\d+\)\s*$/,'').trim();if(mapa.has(t))s.parentElement.open=true;});}
+function etapasComPendencia(erros=pendencias()){return new Set(erros.map(e=>e.etapa));}
+function sincronizarBotaoGerar(erros){
+ const btnGerar=$('forja-btn-gerar-ficha'),motivo=$('forja-motivo-gerar');
+ if(!btnGerar)return;
+ const n=erros.length;
+ btnGerar.disabled=n>0;
+ if(n>0)btnGerar.title='Resolva as pendências acima para gerar a ficha';
+ else btnGerar.removeAttribute('title');
+ if(motivo){motivo.hidden=n===0;motivo.textContent=n>0?'Resolva '+n+(n===1?' pendência acima para habilitar.':' pendências acima para habilitar.'):'';}
+}
+function sincronizarStepperWizard(erros){
+ const ativa=Number(document.querySelector('.etapa-criacao.ativa')?.dataset.etapa||1);
+ if(typeof sincronizarStepper==='function')sincronizarStepper(ativa,erros);
+}
 function renderizarWizard(c,erros){
  renderOrigem();metodosAtributos();$('forja-resumo-atributos').textContent='';$('forja-resumo-atributos').hidden=true;
  escolhaEmPainel(limpar('forja-criacao-escolhas'));criacao.renderPV($('forja-criacao-escolhas'));kit(limpar('forja-criacao-kit'));
  if(document.querySelector('[data-etapa="8"]').classList.contains('ativa'))renderMagias(limpar('forja-criacao-magias'),true);
  atualizarResumoEtapas(c);
  const revEl=limpar('forja-criacao-revisao');if(revEl){renderRevisao(revEl,c);if(erros.length)revEl.append(el('section',{class:'forja-pendencias-revisao'},el('h4',{},erros.length+' pendência(s) para concluir a ficha'),el('ul',{},erros.map(e=>el('li',{},el('span',{},e.mensagem),botao('Ir para etapa '+e.etapa,()=>irParaPendencia(e)))))));else revEl.append(el('p',{class:'forja-ok'},'✓ Todas as escolhas obrigatórias estão concluídas. Você já pode gerar sua ficha.'));}
+ sincronizarBotaoGerar(erros);
+ sincronizarStepperWizard(erros);
 }
 function pendenciasEquipamentoFicha(c=contexto()){
  const lista=[];
@@ -406,10 +422,34 @@ function renderizarAbaEspecifica(abaId,c,erros){
  else if(abaId==='pagina-2'){preencherHistoria();renderCriaturas();}
  abasSujas.delete(abaId);
 }
+function motivosDeslocamento(c,eq,p){
+ const motivos=[];
+ const req=R.inteiro(String(eq.armadura?.forca||'').match(/\d+/)?.[0]);
+ if(eq.armadura?.subtipo==='pesada'&&req&&R.atributos(c,bancoDnD).valores.for<req&&c.raca!=='Anão')motivos.push(eq.armadura.nome+' exige Força '+req+' (−3 m)');
+ const mapFaixa={sobrecarregado:'Sobrecarga (−3 m)','sobrecarga pesada':'Sobrecarga pesada (−6 m)','acima do limite':'Acima do limite de carga (0 m)'};
+ if(mapFaixa[p.faixa])motivos.push(mapFaixa[p.faixa]);
+ const ex=detalhesFicha.sessao.exaustao||0;
+ if(ex>=5)motivos.push('Exaustão '+ex+' (0 m)');
+ else if(ex>=2)motivos.push('Exaustão '+ex+' (metade)');
+ const conds=(detalhesFicha.sessao.condicoes||[]).filter(x=>['Agarrado','Impedido','Paralisado','Atordoado','Inconsciente','Petrificado'].includes(x));
+ if(conds.length)motivos.push('Condição: '+conds.join(', '));
+ if(R.temTalento(c,'mobile'))motivos.push('Talento Mobilidade (+3 m)');
+ const aj=F.ajuste(c,'deslocamento');
+ if(aj)motivos.push('Ajuste manual ('+(aj>0?'+':'')+aj+' m)');
+ return motivos;
+}
 function sincronizarMetricasBasicas(c){
  const p=F.peso(c,bancoDnD);$('peso-total').textContent=R.formatarNumero(p.total,1);$('peso-maximo').textContent=R.formatarNumero(p.capacidade,1);$('barra-progresso-carga').style.width=Math.min(100,p.total/p.capacidade*100)+'%';
  const passiva=R.percepcaoPassiva(c,bancoDnD);$('display-percepcao-passiva').textContent=passiva.valor+F.ajuste(c,'passiva');
- const eq=equipamentoAtivo();$('display-deslocamento').textContent=F.movimento(c,bancoDnD,eq.armadura,eq.escudo);
+ const eq=equipamentoAtivo(),mov=F.movimento(c,bancoDnD,eq.armadura,eq.escudo);
+ $('display-deslocamento').textContent=R.formatarNumero(mov,1);
+ const aviso=$('aviso-deslocamento');
+ if(aviso){
+  const {raca,subraca}=R.dadosOrigem(c,bancoDnD),base=Number(subraca.deslocamento??raca.deslocamento??9);
+  const motivos=mov!==base?motivosDeslocamento(c,eq,p):[];
+  aviso.hidden=mov===base;
+  if(mov!==base)aviso.textContent='Deslocamento '+R.formatarNumero(mov,1)+' m (base '+R.formatarNumero(base,1)+' m)'+(motivos.length?': '+motivos.join('; ')+'.':'.');
+ }
  if(detalhesFicha.sessao.exaustao===6)detalhesFicha.sessao.morte.morto=true;
  atualizarStatusPVFicha();
 }
@@ -432,6 +472,10 @@ function opcoesSpecKit(spec){
  if(spec.includes('corpo'))itens=itens.filter(x=>x.subtipo.includes('corpo'));
  return itens.map(x=>x.nome);
 }
+function defaultSpecKit(spec,nomes){
+ if(spec.includes('marcial')&&nomes.includes('Espada Longa'))return 'Espada Longa';
+ return nomes[0];
+}
 function garantirDefaultsKit(regra,dados){
  dados.alternativas??=[];dados.itens??={};
  regra.grupos.forEach((opcoes,i)=>{
@@ -440,7 +484,7 @@ function garantirDefaultsKit(regra,dados){
   opcoes[selecionada].split('|').forEach((spec,j)=>{
    if(!spec.startsWith('@'))return;
    const k=i+'-'+j,nomes=opcoesSpecKit(spec);
-   if(!nomes.includes(dados.itens[k]))dados.itens[k]=nomes[0];
+   if(!nomes.includes(dados.itens[k]))dados.itens[k]=defaultSpecKit(spec,nomes);
   });
  });
 }
@@ -478,8 +522,11 @@ function kit(destino){
   opcoes[selecionada].split('|').forEach((spec,j)=>{
    if(!spec.startsWith('@'))return;
    const k=i+'-'+j,nomes=opcoesSpecKit(spec);
-   if(!nomes.includes(dados.itens[k]))dados.itens[k]=nomes[0];
-   destino.append(campo('Item para a escolha '+(i+1)+'.'+(j+1),'forja-kit-item-'+k,dados.itens[k],v=>{dados.itens[k]=v;aplicarKit(true);},{opcoes:nomes}));
+   if(!nomes.includes(dados.itens[k]))dados.itens[k]=defaultSpecKit(spec,nomes);
+   const wrap=campo('Item para a escolha '+(i+1)+'.'+(j+1),'forja-kit-item-'+k,dados.itens[k],v=>{dados.itens[k]=v;aplicarKit(true);},{opcoes:nomes});
+   wrap.classList.add('forja-kit-preselecionado');
+   wrap.append(el('small',{class:'forja-kit-nota-revisar'},'Pré-selecionada — revise ou troque se preferir.'));
+   destino.append(wrap);
   });
  });
  destino.append(textoFixosKit(regra),el('p',{class:'forja-nota'},'Antecedente: '+(A.antecedentes[bancoDnD.antecedentes[c.antecedente]?.varianteDe||c.antecedente]?.equipamento||'Defina o equipamento personalizado com o Mestre.')));
@@ -735,5 +782,5 @@ function abrirLixeira(){
  }
  abrirDialogo('Lixeira de personagens',n,'lixeira');
 }
-return {iniciar,editar,abrirInventario,catalogo,prepararPVNivel,validarPVNivel,confirmarPVNivel,cancelarPVNivel,renderizar,aoMudarAba,pendencias,validarAtributos,prepararTalento,obterEscolhasTalento,podeRepetirTalento,aoSofrerDano,registrarCura,aposPV,adicionarItem,contexto,abrirHubInicial,mostrarHub,irParteOrigem,avancarParteOrigem,voltarParteOrigem,abrirAjuda:abrirDialogo,fecharAjuda:fecharDialogo,ajusteRapidoPV,temMagiasNaCriacao,atualizarAcoesBarra,sincronizarRotaHash};
+return {iniciar,editar,abrirInventario,catalogo,prepararPVNivel,validarPVNivel,confirmarPVNivel,cancelarPVNivel,renderizar,aoMudarAba,pendencias,etapasComPendencia,validarAtributos,prepararTalento,obterEscolhasTalento,podeRepetirTalento,aoSofrerDano,registrarCura,aposPV,adicionarItem,contexto,abrirHubInicial,mostrarHub,irParteOrigem,avancarParteOrigem,voltarParteOrigem,abrirAjuda:abrirDialogo,fecharAjuda:fecharDialogo,ajusteRapidoPV,temMagiasNaCriacao,atualizarAcoesBarra,sincronizarRotaHash};
 })();

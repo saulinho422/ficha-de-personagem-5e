@@ -16,7 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
     <link rel="stylesheet" href="style.css?v=20261207-1">
-    <link rel="stylesheet" href="app-shell.css?v=20261229-1">
+    <link rel="stylesheet" href="app-shell.css?v=20261229-2">
     <script>try{const f=JSON.parse(localStorage.getItem("forjaPersonagens.ficha.v3")||"null"),c=JSON.parse(localStorage.getItem("forjaPersonagens.colecao.v1")||"null");if((f&&f.fichaGerada)||(c&&Array.isArray(c.personagens)&&c.personagens.length&&!sessionStorage.getItem("forjaPersonagens.abrirDireto"))){document.documentElement.classList.add("forja-ocultar-criacao");setTimeout(function(){document.documentElement.classList.remove("forja-ocultar-criacao");},2500);}}catch(_){}</script>
 </head>
 <body>
@@ -238,6 +238,7 @@
                     </div>
                     <p id="calculo-ca" class="memoria-combate"></p>
                     <p id="aviso-armadura" class="aviso-armadura" role="status" hidden></p>
+                    <p id="aviso-deslocamento" class="memoria-combate" role="status" hidden></p>
 
                     <div class="caixa-hp">
                         <div class="titulo-combate">PONTOS DE VIDA ATUAIS / MÁXIMOS</div>
@@ -674,7 +675,7 @@
     <script src="js/criaturas.js?v=20261019-1"></script>
     <script src="js/estado.js?v=20261207-1"></script>
     <script src="js/colecao.js?v=20261207-1"></script>
-    <script src="js/notificacoes.js?v=20261229-1"></script>
+    <script src="js/notificacoes.js?v=20261229-2"></script>
     <script src="js/criacao-regras.js?v=20261021-1"></script>
     <script src="js/seletores.js?v=20261229-1"></script>
     <script src="js/transicoes.js?v=20261207-1"></script>
@@ -684,14 +685,14 @@
     <script src="js/vitais.js?v=20261021-1"></script>
     <script src="js/persistencia-ux.js?v=20261207-1"></script>
     <script src="js/ajuda.js?v=20261229-1"></script>
-    <script src="js/hub-ux.js?v=20261229-1"></script>
-    <script src="js/catalogo-ux.js?v=20261229-1"></script>
+    <script src="js/hub-ux.js?v=20261229-2"></script>
+    <script src="js/catalogo-ux.js?v=20261229-2"></script>
     <script src="js/historico-sessao.js?v=20261207-1"></script>
-    <script src="js/modo-sessao.js?v=20261207-1"></script>
+    <script src="js/modo-sessao.js?v=20261229-2"></script>
     <script src="js/inventario-ux.js?v=20261229-1"></script>
     <script src="js/magias-ux.js?v=20261207-1"></script>
     <script src="js/evolucao-ux.js?v=20261207-1"></script>
-    <script src="app.js?v=20261229-1"></script>
-    <script src="js/interface.js?v=20261229-1"></script>
+    <script src="app.js?v=20261229-2"></script>
+    <script src="js/interface.js?v=20261229-2"></script>
 </body>
 </html>

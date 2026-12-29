@@ -41,10 +41,6 @@ const ForjaModoSessao = (() => {
         return { texto: 'Saudável', classe: 'saudavel' };
     }
 
-    function fmtNum(n) {
-        return String(n).replace('.', ',');
-    }
-
     function blocoMorte(c, api) {
         const m = c.detalhes.sessao.morte;
         if (c.recursos.pvAtual > 0 && !m.morto) return null;
@@ -116,7 +112,7 @@ const ForjaModoSessao = (() => {
         const metricas = el('div', { class: 'forja-sessao-metricas' },
             el('div', { class: 'forja-sessao-metrica' }, el('small', {}, 'CA'), el('strong', {}, String(def.valor))),
             el('div', { class: 'forja-sessao-metrica' }, el('small', {}, 'Iniciativa'), el('strong', {}, (init >= 0 ? '+' : '−') + Math.abs(init))),
-            el('div', { class: 'forja-sessao-metrica' }, el('small', {}, 'Deslocamento'), el('strong', {}, fmtNum(desloc) + ' m')),
+            el('div', { class: 'forja-sessao-metrica' }, el('small', {}, 'Deslocamento'), el('strong', {}, R().formatarNumero(desloc, 1) + ' m')),
             btn(c.detalhes.inspiracao ? '★ Inspirado' : '☆ Inspiração', () => api.alternarInspiracao(), {
                 class: 'btn-secundario forja-sessao-inspiracao' + (c.detalhes.inspiracao ? ' ativo' : ''),
                 'aria-pressed': String(Boolean(c.detalhes.inspiracao)),

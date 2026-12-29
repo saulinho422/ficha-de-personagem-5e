@@ -61,7 +61,7 @@ export default [
           'atualizarDisplayPV', 'abrirModalEquipamentos', 'mudarCategoriaModal',
           'fecharModalNivel', 'fecharModalPV', 'fecharModalAtaque',
           'fecharModalProgressao', 'fecharModalTraco', 'fecharModalProficiencia',
-          'obterPericiasSelecionadas', 'atualizarResumoAntecedente', 'abrirModalAtaque',
+          'obterPericiasSelecionadas', 'atualizarResumoAntecedente', 'abrirModalAtaque', 'sincronizarStepper',
         ].map(nome => [nome, 'readonly'])),
         ...Object.fromEntries([
           'ataquesPersonagem', 'detalhesFicha', 'equipamentoPersonagem',

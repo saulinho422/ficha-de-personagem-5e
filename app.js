@@ -775,7 +775,7 @@ function calcularCombate(racaEscolhida, classeEscolhida) {
         (classeEscolhida === 'Bardo' && contexto.nivel >= 2 ? Math.floor(obterBonusProficiencia() / 2) : 0);
     document.getElementById('display-iniciativa').textContent = formatarBonus(iniciativa + ForjaCampanha.ajuste(contexto, 'iniciativa'));
     const { armadura, escudo } = equipamentoAtivo();
-    document.getElementById('display-deslocamento').textContent = ForjaRegras.deslocamento(contexto, bancoDnD, armadura, escudo);
+    document.getElementById('display-deslocamento').textContent = ForjaRegras.formatarNumero(ForjaRegras.deslocamento(contexto, bancoDnD, armadura, escudo), 1);
     const maximo = ForjaCampanha.pvMaximos(contexto, bancoDnD);
     recursosPersonagem = ForjaRegras.pontosVidaAtuais(recursosPersonagem, maximo);
     document.getElementById('display-hp-max').textContent = maximo;
@@ -1430,24 +1430,41 @@ function rolarTopoCriacao() {
     if (document.body) document.body.scrollTop = 0;
 }
 
+function estadoPassoStepper(n, estado) {
+    if (n === 8 && !estado.temMagias) return 'nao-aplicavel';
+    if (n === estado.etapaValida) return 'atual';
+    if (n > estado.maxVisitada) return 'futura';
+    const temPend = estado.pendSet.has(n) || (n === 9 && estado.temPendenciaGeral);
+    return temPend ? 'incompleta' : 'concluida';
+}
+
 function atualizarPassoStepper(passo, estado) {
     const n = Number(passo.dataset.passo);
-    const naoAplicavel = n === 8 && !estado.temMagias;
-    const atual = n === estado.etapaValida;
-    const concluida = !naoAplicavel && !atual && (n < estado.etapaValida || n <= estado.maxVisitada);
-    const futura = !naoAplicavel && !atual && !concluida;
-    passo.classList.toggle('ativo', atual || concluida);
-    passo.classList.toggle('atual', atual);
-    passo.classList.toggle('concluida', concluida);
-    passo.classList.toggle('futura', futura);
-    passo.classList.toggle('nao-aplicavel', naoAplicavel);
-    if (passo.tagName === 'BUTTON') passo.disabled = naoAplicavel || futura;
+    const tipo = estadoPassoStepper(n, estado);
+    ['atual', 'concluida', 'incompleta', 'futura', 'nao-aplicavel'].forEach(c => passo.classList.toggle(c, c === tipo));
+    passo.classList.toggle('ativo', tipo === 'atual' || tipo === 'concluida');
+    if (passo.tagName === 'BUTTON') passo.disabled = tipo === 'nao-aplicavel' || tipo === 'futura';
     const numEl = passo.querySelector('span');
-    if (numEl) numEl.textContent = naoAplicavel ? '—' : (concluida ? '✓' : String(n));
-    if (naoAplicavel) passo.title = 'Não se aplica a esta classe neste nível';
+    if (numEl) {
+        const simbolos = { 'nao-aplicavel': '—', concluida: '✓', incompleta: '!' };
+        numEl.textContent = simbolos[tipo] || String(n);
+    }
+    const titulos = { 'nao-aplicavel': 'Não se aplica a esta classe neste nível', incompleta: 'Etapa visitada com pendência' };
+    if (titulos[tipo]) passo.title = titulos[tipo];
     else passo.removeAttribute('title');
-    if (atual) passo.setAttribute('aria-current', 'step');
+    if (tipo === 'atual') passo.setAttribute('aria-current', 'step');
     else passo.removeAttribute('aria-current');
+}
+
+function sincronizarStepper(etapaValida, errosPre = null) {
+    const temMagias = typeof ForjaInterface === 'undefined' || !ForjaInterface.temMagiasNaCriacao || ForjaInterface.temMagiasNaCriacao();
+    const erros = errosPre ?? ((typeof ForjaInterface !== 'undefined' && ForjaInterface.pendencias) ? ForjaInterface.pendencias() : []);
+    const pendSet = (typeof ForjaInterface !== 'undefined' && ForjaInterface.etapasComPendencia) ? ForjaInterface.etapasComPendencia(erros) : new Set();
+    const maxVisitada = document.getElementById('ficha-completa')?.style.display === 'block'
+        ? 9
+        : Math.max(Number(detalhesFicha?.escolhas?.etapaMaximaVisitada) || 1, etapaValida);
+    const estado = { temMagias, etapaValida, maxVisitada, pendSet, temPendenciaGeral: erros.length > 0 };
+    document.querySelectorAll('.passo-indicador').forEach(passo => atualizarPassoStepper(passo, estado));
 }
 
 function mostrarEtapa(numero) {
@@ -1464,11 +1481,8 @@ function mostrarEtapa(numero) {
         [1, 2, 3, 4, 5].forEach(n => definirErroEtapa(n, ''));
     }
     if (etapaValida === 4) renderizarPericiasDaClasse();
-    const maxVisitada = document.getElementById('ficha-completa')?.style.display === 'block'
-        ? 9
-        : Math.max(Number(detalhesFicha?.escolhas?.etapaMaximaVisitada) || 1, etapaValida);
     document.querySelectorAll('.etapa-criacao').forEach(etapa => etapa.classList.toggle('ativa', Number(etapa.dataset.etapa) === etapaValida));
-    document.querySelectorAll('.passo-indicador').forEach(passo => atualizarPassoStepper(passo, { temMagias, etapaValida, maxVisitada }));
+    sincronizarStepper(etapaValida);
     const progresso = document.querySelector('.progresso-criacao');
     const atualEl = progresso.querySelector('[aria-current="step"]');
     if (atualEl && progresso.scrollWidth > progresso.clientWidth) progresso.scrollLeft = atualEl.offsetLeft - progresso.offsetLeft;
@@ -2005,8 +2019,11 @@ function renderizarPericiasDaClasse() {
         meta.id = 'forja-pericia-meta-' + idx;
         meta.className = 'forja-pericia-meta';
         const atualizarBonus = () => {
-            const total = mod + (input.checked ? profBonus : 0);
-            meta.textContent = '(' + sigLabel + ') ' + formatarBonus(total);
+            if (input.checked) {
+                meta.textContent = '(' + sigLabel + ') ' + formatarBonus(mod + profBonus) + ' (proficiente)';
+            } else {
+                meta.textContent = '(' + sigLabel + ') ' + formatarBonus(mod) + ' → ' + formatarBonus(mod + profBonus) + ' se escolher';
+            }
         };
         atualizarBonus();
         input.setAttribute('aria-describedby', meta.id);

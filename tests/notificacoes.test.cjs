@@ -57,11 +57,16 @@ test('toast reutiliza elemento, renova prazo e fecha pelo botão ou vencimento s
  toast.querySelector('button').click();
  assert.equal(timers.size,0);
  assert.equal(toast.classList.contains('visivel'),false);
+ assert.equal(toast.hidden,true);
+ assert.equal(toast.querySelector('.toast-mensagem').textContent,'');
  w.mostrarToast('Terceira');
+ assert.equal(toast.hidden,false);
  frames.shift()();
  [...timers.values()][0].callback();
  assert.equal(timers.size,0);
  assert.equal(toast.classList.contains('visivel'),false);
+ assert.equal(toast.hidden,true);
+ assert.equal(toast.querySelector('.toast-mensagem').textContent,'');
  assert.equal(avaliar('JSON.stringify(capturarEstado())'),estado);
  assert.equal(JSON.stringify({...w.localStorage}),salvo);
  assert.equal(d.querySelector('#display-hp-atual').textContent,'3');

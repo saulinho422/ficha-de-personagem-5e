@@ -18,6 +18,7 @@ function mostrarToast(mensagem, tipo = 'aviso') {
     if (toast.parentNode !== camada) camada.appendChild(toast);
 
     clearTimeout(temporizadorToast);
+    toast.hidden = false;
     toast.className = 'toast-notificacao ' + tipo;
     toast.querySelector('.toast-mensagem').textContent = mensagem;
     toast.querySelector('.toast-icone').textContent = tipo === 'sucesso' ? '✓' : '!';
@@ -30,5 +31,8 @@ function fecharToast() {
     if (!toast) return;
     clearTimeout(temporizadorToast);
     toast.classList.remove('visivel');
+    toast.hidden = true;
+    const msg = toast.querySelector('.toast-mensagem');
+    if (msg) msg.textContent = '';
 }
 

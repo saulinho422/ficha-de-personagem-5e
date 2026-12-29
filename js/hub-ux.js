@@ -207,7 +207,7 @@ const ForjaHub = (() => {
             type: 'search',
             id: 'forja-hub-busca',
             class: 'input-elegante',
-            placeholder: 'Buscar por nome, raça ou classe…',
+            placeholder: 'Buscar herói, raça ou classe',
             'aria-label': 'Pesquisar personagens por nome, raça ou classe',
         });
         busca.value = estadoUI.busca;
