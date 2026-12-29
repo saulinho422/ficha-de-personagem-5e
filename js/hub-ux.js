@@ -307,7 +307,7 @@ const ForjaHub = (() => {
         hub.append(grade);
         hub.append(el('footer', { class: 'forja-hub-rodape' },
             el('div', { class: 'forja-hub-rodape-info' },
-                el('strong', {}, 'Forja de Personagens 5e · v3.0'),
+                el('strong', {}, 'Forja de Personagens 5e · v3.1'),
                 el('span', {}, 'D&D 5e — base 2014 + Patrulheiro Revisado · Projeto independente, não afiliado à Wizards of the Coast.')),
             el('div', { class: 'forja-hub-rodape-privacidade' },
                 el('span', {}, 'Seus personagens ficam salvos apenas neste navegador.'),

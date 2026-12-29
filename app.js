@@ -479,6 +479,7 @@ function iniciarPersonagem(restaurando = false) {
         delete detalhesFicha.escolhas.criacaoNova;
     }
     personagemAtual = { nome, nivel, raca, subraca, classe, subclasse, alinhamento, antecedente };
+    if (detalhesFicha?.escolhas) detalhesFicha.escolhas.jaGerada = true;
     document.getElementById('criacao-rapida').hidden = true;
     document.getElementById('ficha-completa').hidden = false;
     document.getElementById('criacao-rapida').style.display = 'none';
@@ -554,9 +555,31 @@ function obterDadosProficienciasAutomaticas() {
 
 
 
+const ORIGENS_PROFICIENCIA = {
+    racial: ['R', 'Raça'],
+    antecedente: ['A', 'Antecedente'],
+    classe: ['C', 'Classe'],
+    talento: ['T', 'Talento'],
+    escolha: ['E', 'Escolhida'],
+    manual: ['M', 'Manual'],
+};
+
+function criarBadgeOrigemProficiencia(origem) {
+    const chave = ORIGENS_PROFICIENCIA[origem] ? origem : 'classe';
+    const [sigla, nome] = ORIGENS_PROFICIENCIA[chave];
+    const badge = document.createElement('span');
+    badge.className = 'prof-origem-sigla tipo-' + chave;
+    badge.textContent = sigla;
+    badge.title = 'Origem: ' + nome;
+    badge.setAttribute('aria-label', 'Origem: ' + nome);
+    return badge;
+}
+
 function criarChipAdicional(item) {
+    const origem = item.origem === 'escolha' ? 'escolha' : 'manual';
     const chip = document.createElement('span');
-    chip.className = 'chip-proficiencia ' + (item.origem === 'escolha' ? 'chip-escolhido' : 'chip-manual');
+    chip.className = 'chip-proficiencia ' + (origem === 'escolha' ? 'chip-escolhido' : 'chip-manual');
+    chip.appendChild(criarBadgeOrigemProficiencia(origem));
     const texto = document.createElement('span');
     texto.textContent = item.nome;
     chip.appendChild(texto);
@@ -583,7 +606,7 @@ function criarChipAdicional(item) {
     return chip;
 }
 
-function criarGrupoProficiencias(titulo, icone, tipo, itensAutomaticos, limiteEscolhas = 0) {
+function criarGrupoProficiencias(titulo, icone, tipo, itensAutomaticos, limiteEscolhas = 0, origensTipo = {}) {
     const adicionais = ForjaRegras.adicionaisAtivas(contextoDaFicha(), bancoDnD).filter(item => item.tipo === tipo);
     const escolhasFeitas = adicionais.filter(item => item.origem === 'escolha').length;
     const pendentes = Math.max(0, limiteEscolhas - escolhasFeitas);
@@ -603,10 +626,14 @@ function criarGrupoProficiencias(titulo, icone, tipo, itensAutomaticos, limiteEs
     const lista = document.createElement('div');
     lista.className = 'chips-proficiencias';
     normalizarListaProficiencias(itensAutomaticos).forEach(valor => {
+        const origem = origensTipo[ForjaRegras.canonico(valor)] || 'classe';
         const chip = document.createElement('span');
         chip.className = 'chip-proficiencia chip-automatico';
-        chip.textContent = valor;
-        chip.title = 'Concedido automaticamente';
+        chip.appendChild(criarBadgeOrigemProficiencia(origem));
+        const rotulo = document.createElement('span');
+        rotulo.textContent = valor;
+        chip.appendChild(rotulo);
+        chip.title = 'Origem: ' + (ORIGENS_PROFICIENCIA[origem]?.[1] || 'Classe');
         lista.appendChild(chip);
     });
     adicionais.forEach(item => lista.appendChild(criarChipAdicional(item)));
@@ -633,13 +660,14 @@ function atualizarPercepcaoEProficiencias() {
         (calculo.observador ? ' + 5 Observador' : '') + (calculo.situacao ? ' ' + formatarBonus(calculo.situacao) + ' pela situação' : '');
     document.getElementById('situacao-percepcao').value = percepcaoSituacao;
     const dados = obterDadosProficienciasAutomaticas();
+    const origens = ForjaRegras.origensProficiencias({ ...contextoDaFicha(), proficienciasAdicionais: [] }, bancoDnD);
     const container = document.getElementById('lista-proficiencias-automaticas');
     container.replaceChildren();
     const grupos = [
-        criarGrupoProficiencias('Idiomas', '文', 'idioma', dados.idioma, dados.limites.idioma),
-        criarGrupoProficiencias('Armas', '⚔', 'arma', dados.arma, dados.limites.arma),
-        criarGrupoProficiencias('Armaduras e escudos', '◆', 'armadura', dados.armadura),
-        criarGrupoProficiencias('Ferramentas e veículos', '⚒', 'ferramenta', dados.ferramenta, dados.limites.ferramenta)
+        criarGrupoProficiencias('Idiomas', '文', 'idioma', dados.idioma, dados.limites.idioma, origens.idioma),
+        criarGrupoProficiencias('Armas', '⚔', 'arma', dados.arma, dados.limites.arma, origens.arma),
+        criarGrupoProficiencias('Armaduras e escudos', '◆', 'armadura', dados.armadura, 0, origens.armadura),
+        criarGrupoProficiencias('Ferramentas e veículos', '⚒', 'ferramenta', dados.ferramenta, dados.limites.ferramenta, origens.ferramenta)
     ].filter(Boolean);
     if (!grupos.length) container.innerHTML = '<em class="texto-vazio">Nenhum idioma ou proficiência informado.</em>';
     else grupos.forEach(grupo => container.appendChild(grupo));
@@ -1435,21 +1463,28 @@ function estadoPassoStepper(n, estado) {
     if (n === estado.etapaValida) return 'atual';
     if (n > estado.maxVisitada) return 'futura';
     const temPend = estado.pendSet.has(n) || (n === 9 && estado.temPendenciaGeral);
-    return temPend ? 'incompleta' : 'concluida';
+    if (temPend) return 'incompleta';
+    if (n === 9 && !estado.fichaGerada) return 'pronta';
+    return 'concluida';
 }
 
 function atualizarPassoStepper(passo, estado) {
     const n = Number(passo.dataset.passo);
     const tipo = estadoPassoStepper(n, estado);
-    ['atual', 'concluida', 'incompleta', 'futura', 'nao-aplicavel'].forEach(c => passo.classList.toggle(c, c === tipo));
+    ['atual', 'concluida', 'pronta', 'incompleta', 'futura', 'nao-aplicavel'].forEach(c => passo.classList.toggle(c, c === tipo));
     passo.classList.toggle('ativo', tipo === 'atual' || tipo === 'concluida');
     if (passo.tagName === 'BUTTON') passo.disabled = tipo === 'nao-aplicavel' || tipo === 'futura';
     const numEl = passo.querySelector('span');
     if (numEl) {
-        const simbolos = { 'nao-aplicavel': '—', concluida: '✓', incompleta: '!' };
+        const simbolos = { 'nao-aplicavel': '—', concluida: '✓', pronta: '•', incompleta: '!' };
         numEl.textContent = simbolos[tipo] || String(n);
     }
-    const titulos = { 'nao-aplicavel': 'Não se aplica a esta classe neste nível', incompleta: 'Etapa visitada com pendência' };
+    const titulos = {
+        'nao-aplicavel': 'Não se aplica a esta classe neste nível',
+        incompleta: 'Etapa visitada com pendência',
+        pronta: 'Pronto para gerar a ficha',
+        concluida: n === 9 ? 'Ficha gerada' : '',
+    };
     if (titulos[tipo]) passo.title = titulos[tipo];
     else passo.removeAttribute('title');
     if (tipo === 'atual') passo.setAttribute('aria-current', 'step');
@@ -1460,10 +1495,12 @@ function sincronizarStepper(etapaValida, errosPre = null) {
     const temMagias = typeof ForjaInterface === 'undefined' || !ForjaInterface.temMagiasNaCriacao || ForjaInterface.temMagiasNaCriacao();
     const erros = errosPre ?? ((typeof ForjaInterface !== 'undefined' && ForjaInterface.pendencias) ? ForjaInterface.pendencias() : []);
     const pendSet = (typeof ForjaInterface !== 'undefined' && ForjaInterface.etapasComPendencia) ? ForjaInterface.etapasComPendencia(erros) : new Set();
-    const maxVisitada = document.getElementById('ficha-completa')?.style.display === 'block'
+    const fichaAberta = document.getElementById('ficha-completa')?.style.display === 'block';
+    const fichaGerada = fichaAberta || Boolean(detalhesFicha?.escolhas?.jaGerada);
+    const maxVisitada = fichaAberta
         ? 9
         : Math.max(Number(detalhesFicha?.escolhas?.etapaMaximaVisitada) || 1, etapaValida);
-    const estado = { temMagias, etapaValida, maxVisitada, pendSet, temPendenciaGeral: erros.length > 0 };
+    const estado = { temMagias, etapaValida, maxVisitada, pendSet, temPendenciaGeral: erros.length > 0, fichaGerada };
     document.querySelectorAll('.passo-indicador').forEach(passo => atualizarPassoStepper(passo, estado));
 }
 

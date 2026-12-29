@@ -135,48 +135,62 @@
         return { valor: 10 + teste.valor + observador + situacao, teste, observador, situacao };
     }
 
-    function proficiencias(contexto, banco) {
+    function coletarProficiencias(contexto, banco) {
         const dados = dadosOrigem(contexto, banco);
         const resultado = { idioma: [], arma: [], armadura: [], ferramenta: [] };
+        const origens = { idioma: {}, arma: {}, armadura: {}, ferramenta: {} };
         const campos = { idioma: 'idiomas', arma: 'proficienciasArmas', armadura: 'proficienciasArmaduras', ferramenta: 'proficienciasFerramentas' };
-        function incluir(tipo, nomes) {
+        const origemFonte = { raca: 'racial', subraca: 'racial', classe: 'classe', antecedente: 'antecedente' };
+        function incluir(tipo, nomes, origem = 'classe') {
             (nomes || []).forEach(nome => {
-                if (!resultado[tipo].some(outro => canonico(outro) === canonico(nome))) resultado[tipo].push(nome);
+                const chave = canonico(nome);
+                if (!resultado[tipo].some(outro => canonico(outro) === chave)) {
+                    resultado[tipo].push(nome);
+                    origens[tipo][chave] = origem;
+                }
             });
         }
-        Object.values(dados).forEach(dado => Object.entries(campos).forEach(([tipo, campo]) => incluir(tipo, dado[campo])));
-        incluir('ferramenta', dados.antecedente.ferramentas);
+        Object.entries(dados).forEach(([chaveFonte, dado]) => Object.entries(campos).forEach(([tipo, campo]) => incluir(tipo, dado[campo], origemFonte[chaveFonte] || 'classe')));
+        incluir('ferramenta', dados.antecedente.ferramentas, 'antecedente');
         const escolhas = contexto.detalhes?.escolhas || {};
         Object.entries(escolhas.proficiencias || {}).forEach(([fonte, itens]) => {
             const [tipo, origem, nome] = fonte.split(':');
             const ativa = origem === 'raca' ? nome === contexto.raca : origem === 'subraca' ? nome === contexto.subraca : origem === 'classe' ? nome === contexto.classe : origem === 'antecedente' ? nome === contexto.antecedente : false;
-            if (ativa && resultado[tipo]) incluir(tipo, itens);
+            if (ativa && resultado[tipo]) incluir(tipo, itens, origemFonte[origem] || 'classe');
         });
         talentosAtivos(contexto).forEach(t => {
-            if (talentoId(t) === 'skilled') incluir('ferramenta', t.escolhas?.ferramentas);
-            if (talentoId(t) === 'weapon-master') incluir('arma', t.escolhas?.armas);
-            if (talentoId(t) === 'linguist') incluir('idioma', t.escolhas?.idiomas);
+            if (talentoId(t) === 'skilled') incluir('ferramenta', t.escolhas?.ferramentas, 'talento');
+            if (talentoId(t) === 'weapon-master') incluir('arma', t.escolhas?.armas, 'talento');
+            if (talentoId(t) === 'linguist') incluir('idioma', t.escolhas?.idiomas, 'talento');
         });
         if (contexto.antecedente === 'Personalizado' || contexto.antecedente === 'Mercador de Guilda') {
             const itens = escolhas[contexto.antecedente === 'Personalizado' ? 'antecedenteMisto' : 'mercador'] || [];
-            itens.forEach(valor => { const [tipo, ...nome] = valor.split(': '); if (resultado[tipo]) incluir(tipo, [nome.join(': ')]); });
+            itens.forEach(valor => { const [tipo, ...nome] = valor.split(': '); if (resultado[tipo]) incluir(tipo, [nome.join(': ')], 'antecedente'); });
         }
         const s = contexto.subclasse;
-        if (contexto.classe === 'Bardo' && s === 'Colégio da Bravura' && nivel(contexto.nivel) >= 3) { incluir('arma', ['Armas marciais']); incluir('armadura', ['Armaduras médias', 'Escudos']); }
+        if (contexto.classe === 'Bardo' && s === 'Colégio da Bravura' && nivel(contexto.nivel) >= 3) { incluir('arma', ['Armas marciais'], 'classe'); incluir('armadura', ['Armaduras médias', 'Escudos'], 'classe'); }
         if (contexto.classe === 'Clérigo') {
-            if (['Domínio da Guerra', 'Domínio daTempestade', 'Domínio da Tempestade'].includes(s)) incluir('arma', ['Armas marciais']);
-            if (['Domínio da Guerra', 'Domínio da Tempestade', 'Domínio da Natureza', 'Domínio da Vida'].includes(s)) incluir('armadura', ['Armaduras pesadas']);
+            if (['Domínio da Guerra', 'Domínio daTempestade', 'Domínio da Tempestade'].includes(s)) incluir('arma', ['Armas marciais'], 'classe');
+            if (['Domínio da Guerra', 'Domínio da Tempestade', 'Domínio da Natureza', 'Domínio da Vida'].includes(s)) incluir('armadura', ['Armaduras pesadas'], 'classe');
         }
-        if (contexto.classe === 'Ladino' && s === 'Assassino' && nivel(contexto.nivel) >= 3) incluir('ferramenta', ['Kit de disfarce', 'Kit de venenos']);
-        if (contexto.classe === 'Druida') incluir('idioma', ['Druídico']);
-        if (contexto.classe === 'Ladino') incluir('idioma', ['Gíria de Ladrão']);
-        if (temTalento(contexto, 'lightly-armored')) incluir('armadura', ['Armaduras leves']);
-        if (temTalento(contexto, 'moderately-armored')) incluir('armadura', ['Armaduras médias', 'Escudos']);
-        if (temTalento(contexto, 'heavily-armored')) incluir('armadura', ['Armaduras pesadas']);
+        if (contexto.classe === 'Ladino' && s === 'Assassino' && nivel(contexto.nivel) >= 3) incluir('ferramenta', ['Kit de disfarce', 'Kit de venenos'], 'classe');
+        if (contexto.classe === 'Druida') incluir('idioma', ['Druídico'], 'classe');
+        if (contexto.classe === 'Ladino') incluir('idioma', ['Gíria de Ladrão'], 'classe');
+        if (temTalento(contexto, 'lightly-armored')) incluir('armadura', ['Armaduras leves'], 'talento');
+        if (temTalento(contexto, 'moderately-armored')) incluir('armadura', ['Armaduras médias', 'Escudos'], 'talento');
+        if (temTalento(contexto, 'heavily-armored')) incluir('armadura', ['Armaduras pesadas'], 'talento');
         adicionaisAtivas(contexto, banco).forEach(item => {
-            if (resultado[item.tipo]) incluir(item.tipo, [item.nome]);
+            if (resultado[item.tipo]) incluir(item.tipo, [item.nome], item.origem === 'escolha' ? 'escolha' : 'manual');
         });
-        return resultado;
+        return { resultado, origens };
+    }
+
+    function proficiencias(contexto, banco) {
+        return coletarProficiencias(contexto, banco).resultado;
+    }
+
+    function origensProficiencias(contexto, banco) {
+        return coletarProficiencias(contexto, banco).origens;
     }
 
     function limitesEscolhas(contexto, banco) {
@@ -285,6 +299,6 @@
     }
     return Object.freeze({ ATRIBUTOS, normalizar, canonico, inteiro, nivel, modificador, bonusProficiencia, formatarNumero,
         talentoId, talentosAtivos, temTalento, dadosOrigem, atributos, fontesPericias, testePericia,
-        percepcaoPassiva, proficiencias, limitesEscolhas, adicionaisAtivas, proficienteNaArma, proficienteNaArmadura, classeArmadura,
+        percepcaoPassiva, proficiencias, origensProficiencias, limitesEscolhas, adicionaisAtivas, proficienteNaArma, proficienteNaArmadura, classeArmadura,
         deslocamento, pontosVidaMaximos, pontosVidaAtuais, aplicarDano, aplicarCura, danoBase, nivelSubclasse, ehConsumivel });
 });

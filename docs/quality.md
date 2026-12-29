@@ -295,3 +295,13 @@ Rodada de polimento sobre os itens parciais e regressões da revisão v3.0 (`FOR
 - **Testes Node/DOM direcionados**: `tests/notificacoes.test.cjs` + `tests/seletores.test.cjs` **5/5**; `tests/interface.test.cjs` **14/14**; `tests/experiencia.test.cjs` **17/17**.
 - **Playwright Chromium (`npm.cmd run test:e2e -- --timeout=120000 --reporter=line`)**: **46/46 cenários aprovados** em execução única (`7,4 min`, `exit 0`), cobrindo `tests/navegador/auditoria-backlog.spec.cjs` (3/3), `ux-auditoria.spec.cjs` (cache `forja-5e-pwa-v10`), `estabilizacao.spec.cjs`, `experiencia.spec.cjs`, `catalogo.spec.cjs`, `ficha.spec.cjs` e `admin.spec.cjs`.
 - **Limitações conhecidas**: verificação executada em Chromium headless e JSDOM local; `tests/notificacoes.test.cjs`/`seletores.test.cjs`/`interface.test.cjs`/`experiencia.test.cjs` rodados de forma direcionada (demais suítes Node/DOM inalteradas desde o baseline `152/153` com 1 skip de symlink Windows). Não substitui teste manual com leitor de tela real (NVDA/VoiceOver) nem em aparelhos físicos iOS/Android.
+
+### Fechamento v3.1 — 29/12/2026
+
+Implementação dos 9 itens restantes (`?v=20261229-3`, `CACHE_ATUAL = 'forja-5e-pwa-v11'`, `favicon.svg`/`favicon.ico`, `package.json` `3.1.0` e rodapé `v3.1`).
+
+- **`npm run check` / `check:rules` / `eslint --quiet .`**: aprovados (`44` scripts e HTML válidos, `3/3` regras locais, `0` erros no ESLint).
+- **Testes Node/DOM direcionados**: `tests/regras.test.cjs` **22/22** (novo teste de `origensProficiencias`), `tests/notificacoes.test.cjs` + `tests/seletores.test.cjs` **5/5**, `tests/interface.test.cjs` **14/14**, `tests/experiencia.test.cjs` **17/17**.
+- **Auditoria WCAG 2.2 AA e mobile `390×844` (Chromium real, 29 telas / 1.796 nós de texto)**: **0 falhas de contraste AA** (menor razão global `4,90:1` em `×` `#d32f2f` sobre `#fffdf9`, após corrigir `<small>NÍVEL ATUAL</small>` de `4,48:1` para `var(--forja-muted)`), **0 fontes abaixo de `12 px`**, **0 alvos interativos abaixo de `44×44 px`** e **0 overflow horizontal** em desktop (`1366×900`) e mobile (`390×844`).
+- **Playwright Chromium (`npm.cmd run test:e2e -- --timeout=120000 --reporter=line`)**: **46/46 cenários aprovados** — `45/46` na execução paralela (`5,0 min`), incluindo `3/3` de `tests/navegador/auditoria-backlog.spec.cjs` e `ux-auditoria.spec.cjs` (`forja-5e-pwa-v11`), e `1/1` na re-execução isolada de `tests/navegador/ficha.spec.cjs:111` (`8,0 s`; queda transitória do processo Chromium na corrida paralela).
+- **Limitações conhecidas**: testes executados em Chromium headless e JSDOM local; não substitui avaliação manual com leitor de tela real (NVDA/VoiceOver) nem em aparelhos físicos iOS/Android.

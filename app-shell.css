@@ -6,7 +6,7 @@ html.forja-ocultar-criacao #criacao-rapida { display: none !important; }
     --forja-vinho-escuro: #4f101d;
     --forja-vinho-claro: #a73d4e;
     --forja-ouro: #c7943e;
-    --forja-ouro-texto: #7a520c;
+    --forja-ouro-texto: #6e4909;
     --forja-tinta: #241f1d;
     --forja-muted: #554b44;
     --forja-papel: #fffdf9;
@@ -1612,6 +1612,128 @@ button.passo-indicador.incompleta span {
 @media (max-width: 760px) {
     .forja-hub-acoes { align-items: stretch; width: 100%; }
     .forja-hub-utilitarios { justify-content: flex-start; }
-    button.passo-indicador { flex: 0 0 118px; width: auto; flex-direction: column; justify-content: center; text-align: center; padding: 8px 6px; font-size: 12px; }
+    button.passo-indicador { flex: 0 0 auto; min-width: 110px; width: auto; flex-direction: row; justify-content: flex-start; text-align: left; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
     .forja-hub-rodape { flex-direction: column; align-items: flex-start; }
+    .forja-morte-ponto { width: 44px !important; min-width: 44px !important; min-height: 44px !important; }
+    .forja-item-detalhe button { min-height: 44px !important; }
+    .forja-carteira input { min-height: 44px !important; }
+    .form-criacao .acoes-etapa {
+        position: sticky;
+        bottom: 0;
+        z-index: 12;
+        display: flex;
+        gap: 10px;
+        margin: 20px 0 0;
+        padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+        background: var(--forja-papel);
+        border-top: 1px solid var(--forja-linha);
+    }
+}
+
+/* ===== v3.1 — Proficiências com sigla de origem, 44px, Revisão, Stepper e Mobile 390px ===== */
+.chip-automatico::before,
+.chip-escolhido::before,
+.chip-manual::before,
+.legenda-proficiencias span::before {
+    content: none !important;
+}
+.legenda-proficiencias { gap: 6px 10px; }
+.legenda-origem { display: inline-flex; align-items: center; gap: 4px; color: var(--forja-tinta); font-size: 12px; }
+.legenda-origem b,
+.prof-origem-sigla {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    border: 1px solid var(--forja-linha);
+    background: var(--forja-superficie-suave);
+    color: var(--forja-tinta);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.legenda-origem.tipo-racial b, .prof-origem-sigla.tipo-racial { background: #f7ebed; border-color: #c98f99; color: var(--forja-vinho-escuro); }
+.legenda-origem.tipo-classe b, .prof-origem-sigla.tipo-classe { background: #edf2f8; border-color: #8ea9cc; color: #1f3b5c; }
+.legenda-origem.tipo-antecedente b, .prof-origem-sigla.tipo-antecedente { background: #fdf3dc; border-color: #c79a38; color: #5b3a00; }
+.legenda-origem.tipo-talento b, .prof-origem-sigla.tipo-talento { background: #e8f4ec; border-color: #7eb691; color: #17522c; }
+.legenda-origem.tipo-escolha b, .prof-origem-sigla.tipo-escolha { background: #e8f4ec; border-color: #7eb691; color: #17522c; }
+.legenda-origem.tipo-manual b, .prof-origem-sigla.tipo-manual { background: #f3ece2; border-color: #a69583; color: #3e2f2b; }
+.chip-proficiencia { gap: 6px; padding: 4px 10px 4px 5px; flex-wrap: wrap; color: var(--forja-tinta); }
+.acao-chip-proficiencia {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    margin: -10px -8px -10px -4px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    font-size: 14px;
+}
+
+.forja-btn-comparar,
+.forja-btn-comparar-sutil,
+#forja-barra nav button,
+.forja-ponto-atributo button,
+.forja-pendencias-revisao button,
+.forja-chip-ajuda,
+.menu-filtro-tracos button,
+.forja-card-menu button,
+.forja-hub-util {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px !important;
+    min-height: 44px !important;
+}
+.forja-btn-comparar,
+.forja-btn-comparar-sutil,
+#forja-barra nav button {
+    padding: 10px 12px !important;
+}
+.forja-ponto-atributo button { width: 44px !important; }
+
+.forja-revisao-atributos strong {
+    font-size: 20px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+button.passo-indicador.pronta {
+    background: transparent;
+    color: var(--forja-tinta);
+    border-color: transparent;
+    font-weight: 600;
+}
+button.passo-indicador.pronta span {
+    background: #efe6d8;
+    color: var(--forja-vinho-escuro);
+    border: 1px solid #b89f82;
+    font-weight: 700;
+    box-shadow: none;
+}
+
+.grid-atributos-base label small { color: var(--forja-muted) !important; font-size: 12px !important; }
+.btn-gerenciar-nivel small { color: var(--forja-muted); }
+.forja-mobile-topo small { opacity: .92 !important; font-size: 12px !important; }
+
+@media (max-width: 600px) {
+    .forja-revisao-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+    .forja-seletor-lista { grid-template-columns: 1fr; }
+    .forja-catalogo-card-acoes { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .grid-atributos-base,
+    .forja-atributos-escolha {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .forja-revisao-atributos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .forja-revisao-atributos strong { font-size: 17px; }
+}
+@media (max-width: 420px) {
+    .forja-carteira { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 }

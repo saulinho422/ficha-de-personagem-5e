@@ -5,7 +5,7 @@ const path = require('node:path');
 const PUBLICOS = new Set([
   'index.html', 'admin.html', 'style.css', 'app-shell.css', 'admin.css', 'app.js',
   'banco_phb.js', 'talentos_phb.js',
-  'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon.svg',
+  'manifest.webmanifest', 'sw.js', 'favicon.svg', 'favicon.ico', 'icon-192.png', 'icon-512.png', 'icon.svg',
 ]);
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
@@ -13,6 +13,7 @@ const TIPOS = {
   '.js': 'text/javascript; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.png': 'image/png',
+  '.ico': 'image/x-icon',
   '.svg': 'image/svg+xml; charset=utf-8',
 };
 const MENSAGENS = {

@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_ATUAL = 'forja-5e-pwa-v10';
+const CACHE_ATUAL = 'forja-5e-pwa-v11';
 const PREFIXO_CACHE = 'forja-5e-pwa-';
 const ARQUIVOS_ESSENCIAIS = [
   './',
@@ -8,6 +8,8 @@ const ARQUIVOS_ESSENCIAIS = [
   './style.css',
   './app-shell.css',
   './manifest.webmanifest',
+  './favicon.svg',
+  './favicon.ico',
   './icon-192.png',
   './icon-512.png',
   './icon.svg',
