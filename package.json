@@ -1,6 +1,6 @@
 {
   "name": "forja-personagens-5e",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": true,
   "description": "Ficha de personagem D&D 5e, perfil 2014 com Patrulheiro Revisado",
   "packageManager": "yarn@1.22.22",

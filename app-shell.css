@@ -515,7 +515,7 @@ select.input-elegante,
 .forja-compra .forja-item-detalhe { padding-block: 16px; }
 .forja-item-detalhe > button { min-height: 44px; }
 .forja-acoes-sessao { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.hp-valores > button, .pv-temporarios > button { padding: 4px 10px; border: 0; border-bottom: 1px dashed var(--forja-vinho); border-radius: 4px; background: transparent; color: inherit; font-size: inherit; font-weight: inherit; cursor: text; }
+.hp-valores > button, .pv-temporarios > button { min-width: 44px; min-height: 44px; padding: 4px 10px; border: 0; border-bottom: 1px dashed var(--forja-vinho); border-radius: 4px; background: transparent; color: inherit; font-size: inherit; font-weight: inherit; cursor: text; }
 .pv-temporarios > button { min-width: 44px; min-height: 44px; color: var(--forja-vinho); font-size: 20px; font-weight: 700; }
 .forja-pv-editor { display: inline-block; width: 110px; max-width: 100%; min-height: 48px; padding: 4px; border: 1px solid var(--forja-vinho); border-radius: 8px; background: #fffdf9; font: inherit; color: var(--forja-vinho); text-align: center; }
 .forja-pv-editor[aria-invalid="true"] { border: 2px solid #a1182b; }
@@ -1682,6 +1682,8 @@ button.passo-indicador.incompleta span {
 .menu-filtro-tracos button,
 .forja-card-menu button,
 .forja-hub-util {
+    box-sizing: border-box;
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1736,4 +1738,30 @@ button.passo-indicador.pronta span {
 }
 @media (max-width: 420px) {
     .forja-carteira { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+}
+
+/* ===== v3.2 — Duplicidade de idiomas/ferramentas e nota de PV na evolução ===== */
+.forja-check-bloqueado {
+    opacity: .72;
+    cursor: not-allowed;
+    background: #f3eee7 !important;
+}
+.forja-check-duplicado {
+    border-color: #c79a38 !important;
+    background: #fdf3dc !important;
+}
+.forja-check-motivo {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--forja-muted);
+    margin-top: 2px;
+}
+.forja-previa-pv-nota {
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f7f1e8;
+    border: 1px solid var(--forja-linha);
+    color: var(--forja-tinta);
 }

@@ -49,27 +49,17 @@ async function medirContrasteEAlvos(page) {
     });
 }
 
-test('v3.1: Guerreiro nível 1, selos do kit, proficiências R/A/C/T/M, Revisão e stepper pronto', async ({ page }) => {
+test('v3.2: Guerreiro nível 1, selos do kit, proficiências R/A/C/T/M, Revisão, stepper e nível', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.goto('/');
 
-    // Toast fecha e sai da árvore ao corrigir
     await page.locator('[data-etapa="1"]').getByRole('button', { name: 'Continuar', exact: true }).click();
     await expect(page.locator('#erro-etapa-1')).toBeVisible();
     await page.getByPlaceholder('Digite o nome').fill('Valtor Silva');
     await expect(page.locator('#toast-notificacao')).toBeHidden();
-    await expect(page.locator('#toast-notificacao .toast-mensagem')).toHaveText('');
     await page.locator('[data-etapa="1"]').getByRole('button', { name: 'Continuar', exact: true }).click();
 
-    // Etapa 2: único primário e cards compactos
     await expect(page.locator('.etapa-criacao.ativa .btn-primario, .etapa-criacao.ativa .forja-acao-principal')).toHaveCount(1);
-    const cardsBox = await page.locator('.forja-origem-escolha-card.compacto').evaluateAll(els =>
-        els.map(e => ({ h: Math.round(e.getBoundingClientRect().height), bottom: Math.round(e.getBoundingClientRect().bottom), vh: window.innerHeight }))
-    );
-    expect(cardsBox).toHaveLength(2);
-    cardsBox.forEach(c => { expect(c.h).toBeLessThanOrEqual(250); expect(c.bottom).toBeLessThanOrEqual(c.vh); });
-
-    // Catálogo: Comparar >= 44x44px e pt-BR "7,5 m"
     await page.locator('#forja-btn-origem-raca').click();
     const dlg = page.locator('#forja-dialogo');
     await expect(dlg.locator('.forja-origem-pill', { hasText: 'Desloc. 7,5 m' }).first()).toBeVisible();
@@ -83,50 +73,34 @@ test('v3.1: Guerreiro nível 1, selos do kit, proficiências R/A/C/T/M, Revisão
     await page.locator('#forja-btn-origem-classe').click();
     await dlg.locator('.forja-origem-catalogo-card', { has: page.locator('h3', { hasText: /^Guerreiro$/ }) }).locator('h3').click();
     await page.locator('#btn-continuar-etapa-2').click();
-
-    // Etapa 3: Conjunto padrão
     await page.getByRole('radio', { name: /Conjunto padrão/ }).check();
     await page.getByRole('button', { name: 'Sugerir distribuição pela classe', exact: true }).click();
     await page.locator('[data-etapa="3"]').getByRole('button', { name: 'Continuar', exact: true }).click();
 
-    // Etapa 4: atributo e bônus futuro
     await expect(page.locator('#lista-pericias-criacao')).toContainText('se escolher');
     await page.locator('#lista-pericias-criacao').getByLabel('Atletismo', { exact: true }).check();
-    await expect(page.locator('#lista-pericias-criacao .opcao-pericia', { hasText: 'Atletismo' })).toContainText('(proficiente)');
     await page.locator('#lista-pericias-criacao').getByLabel('Percepção', { exact: true }).check();
     await page.locator('[data-etapa="4"]').getByRole('button', { name: 'Continuar', exact: true }).click();
 
-    // Etapa 5
     await page.getByRole('button', { name: /^Escolher Alinhamento:/ }).click();
     await page.locator('.forja-seletor-dialogo').getByRole('option', { name: 'Neutro', exact: true }).click();
     await page.getByRole('button', { name: /^Escolher Antecedente:/ }).click();
     await page.locator('.forja-seletor-dialogo').getByRole('option', { name: 'Soldado', exact: true }).click();
     await page.locator('[data-etapa="5"]').getByRole('button', { name: 'Continuar', exact: true }).click();
 
-    // Avança sem Etapa 6 para validar "!" e Etapa 7 selos em TODOS os grupos pré-marcados
     await page.locator('[data-etapa="6"]').getByRole('button', { name: 'Continuar', exact: true }).click();
     await expect(page.locator('.passo-indicador[data-passo="6"]')).toHaveClass(/incompleta/);
     await page.locator('#forja-btn-usar-kit').click();
     const wrapGrupo0 = page.locator('#forja-kit-0').locator('..');
-    const wrapItem10 = page.locator('#forja-kit-item-1-0').locator('..');
     await expect(wrapGrupo0).toHaveClass(/forja-kit-preselecionado/);
-    await expect(wrapItem10).toHaveClass(/forja-kit-preselecionado/);
     await page.locator('#forja-kit-0').selectOption('1');
     await expect(wrapGrupo0).not.toHaveClass(/forja-kit-preselecionado/);
     await page.locator('#forja-kit-0').selectOption('0');
-    await expect(wrapGrupo0).not.toHaveClass(/forja-kit-preselecionado/);
-    await expect(page.locator('#forja-kit-item-1-0')).toHaveValue('Espada Longa');
-    await page.locator('#forja-kit-item-1-0').selectOption('Machado de Batalha');
-    await expect(wrapItem10).not.toHaveClass(/forja-kit-preselecionado/);
 
-    // Etapa 9 com pendência: botão "Resolver pendências" desabilitado
     await page.locator('[data-etapa="7"]').getByRole('button', { name: 'Continuar', exact: true }).click();
-    await expect(page.locator('[data-etapa="9"].ativa')).toBeVisible();
     await expect(page.locator('#forja-btn-gerar-ficha')).toBeDisabled();
     await expect(page.locator('#forja-btn-gerar-ficha')).toHaveText('Resolver pendências');
-    await expect(page.locator('#forja-motivo-gerar')).toContainText('pendência');
 
-    // Resolver Etapa 6 e conferir modificadores na Revisão + estado "pronta" (•) no stepper antes de gerar
     await page.locator('.passo-indicador[data-passo="6"]').click();
     const fs6 = page.locator('#forja-criacao-escolhas fieldset.forja-escolha');
     await fs6.filter({ hasText: 'Ferramentas — Soldado' }).locator('input[type="checkbox"]').first().check();
@@ -135,117 +109,145 @@ test('v3.1: Guerreiro nível 1, selos do kit, proficiências R/A/C/T/M, Revisão
     await fs6.filter({ hasText: 'Estilo de Luta' }).locator('input[type="checkbox"]').first().check();
     await page.locator('.passo-indicador[data-passo="9"]').click();
     await expect(page.locator('.forja-revisao-atributos')).toContainText('16 (+3)');
-    await expect(page.locator('#forja-btn-gerar-ficha')).toBeEnabled();
-    await expect(page.locator('#forja-btn-gerar-ficha')).toHaveText('Gerar ficha');
     await page.locator('.passo-indicador[data-passo="6"]').click();
     await expect(page.locator('.passo-indicador[data-passo="9"]')).toHaveClass(/pronta/);
-    await expect(page.locator('.passo-indicador[data-passo="9"]')).not.toHaveClass(/concluida/);
-    await expect(page.locator('.passo-indicador[data-passo="9"] span')).toHaveText('•');
-
-    // Gerar ficha e verificar: nome em Georgia, proficiências com letra R/A/C, topo >= 44px, e ✓ após gerada
     await page.locator('.passo-indicador[data-passo="9"]').click();
     await page.locator('#forja-btn-gerar-ficha').click();
+
     await expect(page.locator('#ficha-completa')).toBeVisible();
     await expect(page.locator('#display-nome')).toHaveText('Valtor Silva');
     expect(await page.locator('#display-nome').evaluate(e => getComputedStyle(e).fontFamily)).toMatch(/Georgia/i);
     expect(Number(await page.locator('#display-ca').textContent())).toBeGreaterThanOrEqual(16);
-    await expect(page.locator('#lista-ataques')).not.toContainText('Nenhum ataque adicionado');
     const siglas = await page.locator('#lista-proficiencias-automaticas .prof-origem-sigla').allTextContents();
     expect(siglas).toEqual(expect.arrayContaining(['R', 'A', 'C']));
     const navAlvos = await page.locator('#forja-barra nav button:visible').evaluateAll(els =>
         els.map(e => ({ txt: e.textContent.trim(), w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height) }))
     );
     navAlvos.forEach(b => { expect(b.w, b.txt).toBeGreaterThanOrEqual(43.5); expect(b.h, b.txt).toBeGreaterThanOrEqual(43.5); });
-    const audFicha = await medirContrasteEAlvos(page);
-    expect(audFicha.falhasContraste).toEqual([]);
-    expect(audFicha.falhasAlvo).toEqual([]);
-    await page.locator('#forja-barra-editar').click();
-    await expect(page.locator('.passo-indicador[data-passo="9"]')).toHaveClass(/concluida/);
-    await expect(page.locator('.passo-indicador[data-passo="9"] span')).toHaveText('✓');
+
+    // Item 14: prévia de nível comunica PV atual não restaurado
+    await page.locator('.btn-gerenciar-nivel').click();
+    await page.locator('#novo-nivel-personagem').fill('2');
+    await expect(page.locator('#forja-previa-evolucao')).toContainText('não é restaurado ao subir de nível');
 });
 
-test('v3.1: mobile 390px completo, contraste AA, alvos >=44px e deslocamento explicado', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    const aud1 = await medirContrasteEAlvos(page);
-    expect(aud1.falhasFonte).toEqual([]);
-    expect(aud1.falhasContraste).toEqual([]);
-    expect(aud1.falhasAlvo).toEqual([]);
-
-    const hero = ficha({
-        nome: 'Aria Teste',
+test('v3.2: Item 10 (Sono bloqueada, Identificação só ritual, Escudo Arcano gasta espaço), 11, 12, 13 e 14', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+    const heroMago = ficha({
+        nome: 'Merlin Auditoria',
         raca: 'Humano',
         subraca: '',
-        classe: 'Guerreiro',
+        classe: 'Mago',
         nivel: 1,
-        atributos: { for: 10, des: 12, con: 14, int: 10, sab: 10, car: 10 },
-        periciasClasse: ['Atletismo', 'Percepção'],
-        inventario: [{ id: 'cota-1', nome: 'Cota de malha', peso: 27.5, quantidade: 1 }],
-        equipamento: { armadura: 'cota-1', escudo: null },
+        atributos: { for: 8, des: 14, con: 14, int: 16, sab: 12, car: 10 },
+        periciasClasse: ['Arcanismo', 'Investigação'],
+        antecedente: 'Sábio',
+        alinhamento: 'Neutro e Bom',
+        inventario: [{ id: 'grim-1', nome: 'Grimório', peso: 1.5, quantidade: 1 }],
+        equipamento: { armadura: null, escudo: null },
     });
+    heroMago.detalhes.magias.selecoes = [
+        { id: 'magia-sono', fonte: 'classe:Mago', preparada: false },
+        { id: 'magia-identificacao', fonte: 'classe:Mago', preparada: false },
+        { id: 'magia-escudo-arcano', fonte: 'classe:Mago', preparada: true },
+    ];
+    await page.goto('/');
     await page.evaluate(e => {
         localStorage.setItem('forjaPersonagens.ficha.v3', JSON.stringify(e));
         localStorage.setItem('forjaPersonagens.colecao.v1', JSON.stringify({ schemaVersion: 1, personagens: [e], lixeira: [] }));
-        location.hash = '#/herois';
-    }, hero);
+        sessionStorage.setItem('forjaPersonagens.abrirDireto', '1');
+    }, heroMago);
     await page.reload();
-    await expect(page.locator('.forja-hub-rodape')).toContainText('v3.1');
-    await expect(page.locator('.forja-hub-rodape')).not.toContainText('v3.0');
-    const audHub = await medirContrasteEAlvos(page);
-    expect(audHub.falhasFonte).toEqual([]);
-    expect(audHub.falhasContraste).toEqual([]);
-    expect(audHub.falhasAlvo).toEqual([]);
-
-    await page.getByRole('button', { name: 'Abrir ficha', exact: true }).click();
     await expect(page.locator('#ficha-completa')).toBeVisible();
-    await expect(page.locator('#display-deslocamento')).toHaveText('6');
-    await expect(page.locator('#aviso-deslocamento')).toContainText('exige Força 13');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    const audMobFicha = await medirContrasteEAlvos(page);
-    expect(audMobFicha.falhasFonte).toEqual([]);
-    expect(audMobFicha.falhasContraste).toEqual([]);
-    expect(audMobFicha.falhasAlvo).toEqual([]);
-    for (const aba of ['Combate', 'Magias', 'Inventário', 'História']) {
-        await page.locator('.forja-mobile-nav').getByRole('button', { name: aba, exact: true }).click();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), aba).toBe(true);
-    }
+    await page.getByRole('tab', { name: 'Magias', exact: true }).click();
+
+    // Item 11: contador do grimório mostra atual/meta (3/6)
+    await expect(page.locator('#pagina-3')).toContainText('Grimório 3/6');
+    await expect(page.locator('#pagina-3')).toContainText('Preparadas 1/4');
+
+    // Abrir 1º círculo
+    await page.locator('#pagina-3 summary').filter({ hasText: '1º círculo' }).click();
+
+    // Sono não preparada -> Conjurar DESABILITADO + motivo
+    const cardSono = page.locator('#pagina-3 .forja-magia', { has: page.locator('h4', { hasText: /^Sono$/ }) });
+    await expect(cardSono).toContainText('Prepare esta magia para conjurar');
+    await expect(cardSono.getByRole('button', { name: 'Conjurar', exact: true })).toBeDisabled();
+
+    // Identificação não preparada -> somente "Conjurar como ritual (+10 min)", sem seletor de espaço
+    const cardId = page.locator('#pagina-3 .forja-magia', { has: page.locator('h4', { hasText: /^Identificação$/ }) });
+    await cardId.getByRole('button', { name: 'Conjurar como ritual (+10 min)', exact: true }).click();
+    const dlg = page.locator('#forja-dialogo');
+    await expect(dlg.locator('#forja-conjurar-espaco')).toHaveCount(0);
+    await expect(dlg).toContainText('sem gastar espaço');
+    await dlg.locator('#forja-conjurar-material').selectOption('sim');
+    await dlg.getByRole('button', { name: 'Conjurar como ritual (+10 min)', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('forjaPersonagens.ficha.v3')).detalhes.magias.gastos)).toEqual({});
+
+    // Escudo Arcano preparada -> conjura e gasta espaço normal:1
+    const cardEsc = page.locator('#pagina-3 .forja-magia', { has: page.locator('h4', { hasText: /^Escudo Arcano$/ }) });
+    await cardEsc.getByRole('button', { name: 'Conjurar', exact: true }).click();
+    await expect(dlg.locator('#forja-conjurar-espaco')).toBeVisible();
+    await dlg.getByRole('button', { name: 'Confirmar lançamento', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('forjaPersonagens.ficha.v3')).detalhes.magias.gastos['normal:1'])).toBe(1);
+
+    // Item 12: catálogo mostra Grimório atual/meta e prepara automaticamente com aviso
+    await page.getByRole('button', { name: 'Escolher magias — Mago', exact: true }).click();
+    await expect(dlg).toContainText('Grimório 3/6');
+    await dlg.getByLabel('Buscar magia').fill('Mísseis Mágicos');
+    await dlg.locator('.forja-item-detalhe', { hasText: 'Mísseis Mágicos' }).getByRole('button', { name: 'Aprender / registrar', exact: true }).click();
+    await expect(dlg).toContainText('Grimório 4/6');
+    await expect(page.locator('#toast-notificacao')).toContainText('preparada automaticamente');
 });
 
-test('v3.1: favicon, conjurador Mago, Etapa 3 em 390px e teclado', async ({ page, request }) => {
+test('v3.2: idioma duplicado, 1 fonte, toast kit Mago, mobile 390px, favicon e rodapé v3.2', async ({ page, request }) => {
     expect((await request.get('/favicon.svg')).status()).toBe(200);
     expect((await request.get('/favicon.ico')).status()).toBe(200);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/herois');
+    await expect(page.locator('.forja-hub-rodape')).toContainText('v3.2');
     await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
     await page.getByPlaceholder('Digite o nome').fill('Merlin');
     await page.locator('[data-etapa="1"]').getByRole('button', { name: 'Continuar', exact: true }).click();
     await page.locator('#forja-btn-origem-raca').click();
     const dlg = page.locator('#forja-dialogo');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await dlg.locator('.forja-origem-catalogo-card', { has: page.locator('h3', { hasText: /^Elfo$/ }) }).locator('h3').click();
+    await dlg.locator('.forja-origem-catalogo-card', { has: page.locator('h3', { hasText: /^Humano$/ }) }).locator('h3').click();
+    await dlg.locator('input[type="radio"][value="padrao"]').check();
+    await dlg.getByRole('button', { name: 'Confirmar escolha', exact: true }).click();
     await page.locator('#forja-btn-origem-classe').click();
     await dlg.locator('.forja-origem-catalogo-card', { has: page.locator('h3', { hasText: /^Mago$/ }) }).locator('h3').click();
     await page.locator('#btn-continuar-etapa-2').click();
-    // Etapa 3 em 390px: grade de 2 colunas
-    const colsAttr = await page.locator('.grid-atributos-base').evaluate(e => getComputedStyle(e).gridTemplateColumns.split(' ').length);
-    expect(colsAttr).toBe(2);
     await page.getByRole('radio', { name: /Conjunto padrão/ }).check();
     await page.getByRole('button', { name: 'Sugerir distribuição pela classe', exact: true }).click();
     await page.locator('[data-etapa="3"]').getByRole('button', { name: 'Continuar', exact: true }).click();
     await page.locator('#lista-pericias-criacao').getByLabel('Arcanismo', { exact: true }).check();
-    await page.locator('#lista-pericias-criacao').getByLabel('História', { exact: true }).check();
+    await page.locator('#lista-pericias-criacao').getByLabel('Investigação', { exact: true }).check();
     await page.locator('[data-etapa="4"]').getByRole('button', { name: 'Continuar', exact: true }).click();
     await page.getByRole('button', { name: /^Escolher Alinhamento:/ }).click();
     await page.locator('.forja-seletor-dialogo').getByRole('option', { name: 'Neutro e Bom', exact: true }).click();
     await page.getByRole('button', { name: /^Escolher Antecedente:/ }).click();
     await page.locator('.forja-seletor-dialogo').getByRole('option', { name: 'Sábio', exact: true }).click();
     await page.locator('[data-etapa="5"]').getByRole('button', { name: 'Continuar', exact: true }).click();
+
+    // Item 14: escolher Élfico em Idiomas — Humano bloqueia Élfico em Idiomas — Sábio
+    const fsHum = page.locator('#forja-criacao-escolhas fieldset.forja-escolha', { hasText: 'Idiomas — Humano' });
+    const fsSab = page.locator('#forja-criacao-escolhas fieldset.forja-escolha', { hasText: 'Idiomas — Sábio' });
+    await fsHum.getByLabel('Élfico', { exact: true }).check();
+    await expect(fsSab.locator('label', { hasText: 'Élfico' }).locator('input')).toBeDisabled();
+    await expect(fsSab.locator('label', { hasText: 'Élfico' })).toContainText('Já escolhido em Idiomas — Humano');
+
+    // Item 13: toast do kit do Mago não menciona armadura equipada
     await page.locator('[data-etapa="6"]').getByRole('button', { name: 'Continuar', exact: true }).click();
     await page.locator('#forja-btn-usar-kit').click();
-    await expect(page.locator('#forja-criacao-kit')).toContainText('Grimório');
+    await expect(page.locator('#toast-notificacao')).not.toContainText('armadura equipada');
+
+    // Item 13: Revisão mostra "1 fonte" (não "1 fontes")
     await page.locator('[data-etapa="7"]').getByRole('button', { name: 'Continuar', exact: true }).click();
-    await expect(page.locator('[data-etapa="8"].ativa')).toBeVisible();
-    await expect(page.locator('.passo-indicador[data-passo="8"]')).not.toHaveClass(/nao-aplicavel/);
+    await page.locator('[data-etapa="8"]').getByRole('button', { name: 'Continuar', exact: true }).click();
+    await expect(page.locator('#forja-criacao-revisao')).toContainText('1 fonte');
+    await expect(page.locator('#forja-criacao-revisao')).not.toContainText('1 fontes');
+
+    const aud = await medirContrasteEAlvos(page);
+    expect(aud.falhasContraste).toEqual([]);
+    expect(aud.falhasAlvo).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

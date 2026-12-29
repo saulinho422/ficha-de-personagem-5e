@@ -66,9 +66,11 @@ const ForjaEvolucaoUX = (() => {
             el('div', { class: 'forja-previa-item' }, el('small', {}, 'PV máximos'), el('strong', {}, pvAnt + ' → ' + pvNov)),
             el('div', { class: 'forja-previa-item' }, el('small', {}, 'Espaços'), el('strong', {}, resumirEspacos(ctxAtual) + ' → ' + resumirEspacos(ctxNovo))));
 
+        const pvAtual = ctxAtual.recursos?.pvAtual ?? pvAnt;
         const card = el('section', { class: 'forja-previa-evolucao', 'aria-label': 'Prévia de evolução' },
             el('h4', {}, 'Prévia antes / depois'),
-            grid);
+            grid,
+            el('p', { class: 'forja-nota forja-previa-pv-nota' }, 'PV atual (' + pvAtual + '): não é restaurado ao subir de nível — o dano sofrido é preservado até descansar ou receber cura.'));
         if (feats.length) card.append(el('p', { class: 'forja-nota' }, el('strong', {}, 'Novas características: '), feats.join(', ')));
         if (recs.length) card.append(el('p', { class: 'forja-nota' }, el('strong', {}, 'Recursos alterados: '), recs.join(', ')));
         if (pends.length) card.append(el('p', { class: 'forja-erro-inline' }, 'Pendente: ' + pends.join(' · ')));

@@ -43,30 +43,36 @@ const ForjaMagiasUX = (() => {
         return el('button', { type: 'button', class: 'btn-secundario', ...attrs, onclick: fn }, txt);
     }
 
+    function metaGrimorio(f) {
+        return 6 + 2 * Math.max(0, (f.nivel || 1) - 1);
+    }
+
     function resumoFonte(f, proprias, truques) {
         const prep = proprias.filter(x => x.preparada && M().find(m => m.id === x.id)?.nivel > 0).length;
-        if (f.modo === 'grimorio') return 'Truques ' + truques + '/' + f.truques + ' · Grimório ' + (proprias.length - truques) + ' · Preparadas ' + prep + '/' + f.conhecidas;
+        if (f.modo === 'grimorio') return 'Truques ' + truques + '/' + f.truques + ' · Grimório ' + (proprias.length - truques) + '/' + metaGrimorio(f) + ' · Preparadas ' + prep + '/' + f.conhecidas;
         if (f.modo === 'preparadas') return 'Truques ' + truques + '/' + f.truques + ' · Preparadas ' + prep + '/' + f.conhecidas;
         if (f.conhecidas !== null) return 'Truques ' + truques + '/' + f.truques + ' · Conhecidas ' + (proprias.length - truques) + '/' + f.conhecidas;
         return 'Truques ' + truques + '/' + f.truques;
     }
 
     function motivoBloqueioBase({ c, f, m, s, semArmadura }) {
-        if (semArmadura) return { pode: false, texto: 'Bloqueada: armadura/escudo sem proficiência' };
-        if (c.detalhes.sessao.condicoes.some(x => CONDICOES_BLOQ.has(x))) return { pode: false, texto: 'Bloqueada: condição incapacitante' };
-        const prep = s.sempre || s.preparada || MODOS_LIVRES.has(f.modo);
+        if (semArmadura) return { pode: false, somenteRitual: false, texto: 'Bloqueada: armadura/escudo sem proficiência' };
+        if (c.detalhes.sessao.condicoes.some(x => CONDICOES_BLOQ.has(x))) return { pode: false, somenteRitual: false, texto: 'Bloqueada: condição incapacitante' };
+        const prep = s.sempre || s.preparada || m.nivel === 0 || MODOS_LIVRES.has(f.modo);
         if (prep) return null;
         return m.ritual && f.modo === 'grimorio'
-            ? { pode: true, texto: 'Não preparada · disponível apenas como ritual' }
-            : { pode: false, texto: 'Não preparada (prepare para conjurar)' };
+            ? { pode: true, somenteRitual: true, motivoRitual: 'nao-preparada', texto: 'Não preparada · apenas como ritual (+10 min)' }
+            : { pode: false, somenteRitual: false, texto: 'Prepare esta magia para conjurar' };
     }
 
     function motivoReserva({ c, f, m, s, espacos }) {
-        if (s.uso && c.detalhes.magias.gastos[s.uso]) return { pode: false, texto: 'Uso próprio já gasto' };
-        if (f.modo === 'arcano' && (c.detalhes.gastos['arcano-' + m.nivel] || 0) > 0) return { pode: false, texto: 'Arcano Místico já gasto' };
+        if (s.uso && c.detalhes.magias.gastos[s.uso]) return { pode: false, somenteRitual: false, texto: 'Uso próprio já gasto' };
+        if (f.modo === 'arcano' && (c.detalhes.gastos['arcano-' + m.nivel] || 0) > 0) return { pode: false, somenteRitual: false, texto: 'Arcano Místico já gasto' };
         const precisaSlot = m.nivel > 0 && !s.uso && f.modo !== 'arcano';
         if (precisaSlot && !espacos.some(e => e.circulo >= m.nivel && e.disponiveis > 0)) {
-            return m.ritual ? { pode: true, texto: 'Sem espaço · disponível apenas como ritual' } : { pode: false, texto: 'Sem espaço de magia disponível' };
+            return m.ritual && podeRitualNaFonte(f, s, m)
+                ? { pode: true, somenteRitual: true, motivoRitual: 'sem-espaco', texto: 'Sem espaço · apenas como ritual (+10 min)' }
+                : { pode: false, somenteRitual: false, texto: 'Sem espaço de magia disponível' };
         }
         return null;
     }
@@ -110,6 +116,12 @@ const ForjaMagiasUX = (() => {
         return [m.escola, m.tempo, m.alcance, m.duracao, m.ritual ? 'ritual' : '', m.concentracao ? 'concentração' : ''].filter(Boolean).join(' · ');
     }
 
+    function botaoConjurarCard(disp, s, api) {
+        if (!disp.pode) return btn('Conjurar', () => {}, { class: 'btn-secundario', disabled: true, title: disp.texto });
+        const rot = disp.somenteRitual ? 'Conjurar como ritual (+10 min)' : 'Conjurar';
+        return btn(rot, () => api.conjurar(s), { class: 'btn-secundario forja-acao-principal' });
+    }
+
     function cardMagia({ c, f, s, m, criacao, proprias, disp, api }) {
         const escala = F().escalonamentoMagia(m, F().nivelTotal(c));
         const sufixoEscala = escala.dados ? ' · dados no nível atual: ' + escala.dados : '';
@@ -129,7 +141,7 @@ const ForjaMagiasUX = (() => {
             row.append(btn(s.preparada ? 'Retirar da preparação' : 'Preparar', () => api.alternarPreparacao(f, s, proprias)));
         }
         if (!s.sempre) row.append(btn('Remover da lista', () => api.removerSelecao(s)));
-        if (!criacao) row.append(btn('Conjurar', () => api.conjurar(s), { class: 'btn-secundario forja-acao-principal' }));
+        if (!criacao) row.append(botaoConjurarCard(disp, s, api));
         return row;
     }
 
@@ -155,7 +167,8 @@ const ForjaMagiasUX = (() => {
                 el('div', {}, el('small', {}, 'CD'), el('strong', {}, String(f.cd))),
                 el('div', {}, el('small', {}, 'Ataque'), el('strong', {}, (f.ataque >= 0 ? '+' : '') + f.ataque))),
             el('p', { class: 'forja-nota' }, regime),
-            el('p', {}, resumoFonte(f, proprias, truques)));
+            el('p', {}, resumoFonte(f, proprias, truques)),
+            f.modo === 'grimorio' ? el('p', { class: 'forja-nota' }, 'As primeiras ' + f.conhecidas + ' magias de 1º+ círculo adicionadas são preparadas automaticamente — revise ou troque abaixo.') : null);
         if (f.modo !== 'fixa') p.append(btn('Escolher magias — ' + f.nome, () => api.abrirCatalogo(f.id), { class: 'btn-secundario forja-acao-principal' }));
 
         let total = 0;
@@ -221,6 +234,7 @@ const ForjaMagiasUX = (() => {
         const escolas = [...new Set(M().map(m => m.escola))].sort();
         const selEsc = el('select', { class: 'input-elegante', 'aria-label': 'Escola de magia' }, [['todas', 'Todas as escolas'], ...escolas.map(e => [e, e])].map(([v, t]) => el('option', { value: v }, t)));
         const status = el('p', { class: 'forja-nota', role: 'status' });
+        const progresso = el('p', { class: 'forja-nota' });
         const lista = el('div', { class: 'forja-catalogo-magias-lista' });
         const rodape = el('div', { class: 'forja-catalogo-paginacao' });
 
@@ -228,6 +242,8 @@ const ForjaMagiasUX = (() => {
         const montar = () => {
             lista.replaceChildren(); rodape.replaceChildren();
             const selecionadas = api.contexto().detalhes.magias.selecoes.filter(x => x.fonte === fonte);
+            const truquesSel = selecionadas.filter(x => M().find(m => m.id === x.id)?.nivel === 0).length;
+            progresso.textContent = resumoFonte(f, selecionadas, truquesSel);
             const filtradas = filtraCatalogo(validasBase, ui, R().normalizar(busca.value));
             const visiveis = filtradas.slice(0, ui.limite);
             status.textContent = 'Exibindo ' + visiveis.length + ' de ' + filtradas.length + ' magias válidas (total da fonte: ' + validasBase.length + ')';
@@ -242,7 +258,7 @@ const ForjaMagiasUX = (() => {
         busca.addEventListener('input', () => { ui.limite = 40; montar(); });
         selCirc.addEventListener('change', () => { ui.circulo = selCirc.value; ui.limite = 40; montar(); });
         selEsc.addEventListener('change', () => { ui.escola = selEsc.value; ui.limite = 40; montar(); });
-        n.append(el('div', { class: 'forja-magias-filtros' }, busca, selCirc, selEsc, el('div', { class: 'forja-hub-filtros' }, btn('Ritual', e => { ui.ritual = !ui.ritual; e.currentTarget.classList.toggle('ativo', ui.ritual); montar(); }, { class: 'btn-secundario forja-hub-filtro-btn' }), btn('Concentração', e => { ui.conc = !ui.conc; e.currentTarget.classList.toggle('ativo', ui.conc); montar(); }, { class: 'btn-secundario forja-hub-filtro-btn' }))), el('p', { class: 'forja-nota' }, f.modo === 'grimorio' ? 'O grimório começa com 6 magias e ganha 2 por nível. Copiar outras custa 50 PO e 2h por círculo.' : 'Listando apenas magias válidas para essa fonte.'), status, lista, rodape);
+        n.append(el('div', { class: 'forja-magias-filtros' }, busca, selCirc, selEsc, el('div', { class: 'forja-hub-filtros' }, btn('Ritual', e => { ui.ritual = !ui.ritual; e.currentTarget.classList.toggle('ativo', ui.ritual); montar(); }, { class: 'btn-secundario forja-hub-filtro-btn' }), btn('Concentração', e => { ui.conc = !ui.conc; e.currentTarget.classList.toggle('ativo', ui.conc); montar(); }, { class: 'btn-secundario forja-hub-filtro-btn' }))), el('p', { class: 'forja-nota' }, f.modo === 'grimorio' ? 'O grimório começa com 6 magias e ganha 2 por nível. Copiar outras custa 50 PO e 2h por círculo.' : 'Listando apenas magias válidas para essa fonte.'), progresso, status, lista, rodape);
         montar();
         return { titulo: 'Magias — ' + f.nome, conteudo: n };
     }
@@ -284,15 +300,7 @@ const ForjaMagiasUX = (() => {
         return el('label', { class: 'forja-campo', for: 'forja-conjurar-espaco' }, el('span', {}, 'Espaço a consumir'), sEl);
     }
 
-    function criarDialogoConjurar({ selecao, api }) {
-        const c = api.contexto(), m = M().find(x => x.id === selecao.id), f = F().fontesConjuracao(c, B()).find(x => x.id === selecao.fonte);
-        const info = contextoConjurar(c, selecao, m, f);
-        const st = { reserva: info.espacos.find(x => x.disponiveis > 0)?.id || '', ritual: false, materialConfirmado: !info.precisaMaterial, trocarConcentracao: false };
-        const cab = (m.nivel ? m.nivel + 'º círculo' : 'Truque') + ' · ' + m.tempo + ' · ' + m.componentes;
-        const n = el('div', { class: 'forja-conjurar-modal' }, el('h3', {}, m.nome), el('p', { class: 'forja-nota' }, cab));
-
-        if (info.precisaSlot) n.append(seletorEspacoConjurar(info, st));
-        if (info.podeRitual) n.append(seletorSimNao('forja-conjurar-ritual', 'Conjurar como ritual (+10 minutos)', ['Não', 'Sim'], v => { st.ritual = v; }));
+    function anexarExtrasConjurar(n, { c, m, info, st }) {
         if (info.precisaMaterial) {
             const notaMat = m.materialCusto || m.materialConsumido ? 'Material com custo ou consumido não pode ser substituído por foco ou bolsa.' : 'Use foco permitido pela fonte ou bolsa de componentes.';
             n.append(el('p', { class: 'forja-nota' }, notaMat), seletorSimNao('forja-conjurar-material', 'Material necessário disponível', ['Confirmar componentes', 'Sim'], v => { st.materialConfirmado = v; }));
@@ -301,7 +309,31 @@ const ForjaMagiasUX = (() => {
             const ant = M().find(x => x.id === c.detalhes.magias.concentracao)?.nome || 'outra magia';
             n.append(seletorSimNao('forja-conjurar-concentracao', 'Encerrar concentração em ' + ant, ['Manter anterior', 'Trocar para ' + m.nome], v => { st.trocarConcentracao = v; }));
         }
-        n.append(btn('Confirmar lançamento', () => api.confirmar(m, st), { class: 'btn-secundario forja-acao-principal' }));
+    }
+
+    function criarDialogoConjurar({ selecao, api }) {
+        const c = api.contexto(), m = M().find(x => x.id === selecao.id), f = F().fontesConjuracao(c, B()).find(x => x.id === selecao.fonte);
+        const eq = api.equipamento ? api.equipamento() : { armadura: null, escudo: null };
+        const semArmadura = R().classeArmadura(c, B(), eq.armadura, eq.escudo).semProficiencia.length > 0;
+        const disp = motivoDisponibilidade({ c, f, m, s: selecao, espacos: F().espacos(c, B()), semArmadura });
+        const info = contextoConjurar(c, selecao, m, f);
+        const cab = (m.nivel ? m.nivel + 'º círculo' : 'Truque') + ' · ' + m.tempo + ' · ' + m.componentes;
+        const n = el('div', { class: 'forja-conjurar-modal' }, el('h3', {}, m.nome), el('p', { class: 'forja-nota' }, cab));
+        if (!disp.pode) {
+            n.append(el('p', { class: 'forja-erro-inline', role: 'alert' }, disp.texto), btn('Confirmar lançamento', () => {}, { class: 'btn-secundario', disabled: true }));
+            return n;
+        }
+        const st = { reserva: disp.somenteRitual ? '' : (info.espacos.find(x => x.disponiveis > 0)?.id || ''), ritual: Boolean(disp.somenteRitual), materialConfirmado: !info.precisaMaterial, trocarConcentracao: false };
+        if (disp.somenteRitual) {
+            const msgRit = disp.motivoRitual === 'nao-preparada' ? 'Magia não preparada: disponível apenas como ritual (+10 minutos, sem gastar espaço).' : 'Sem espaço disponível: disponível apenas como ritual (+10 minutos, sem gastar espaço).';
+            n.append(el('p', { class: 'forja-nota' }, msgRit));
+        } else {
+            if (info.precisaSlot) n.append(seletorEspacoConjurar(info, st));
+            if (info.podeRitual) n.append(seletorSimNao('forja-conjurar-ritual', 'Conjurar como ritual (+10 minutos)', ['Não', 'Sim'], v => { st.ritual = v; }));
+        }
+        anexarExtrasConjurar(n, { c, m, info, st });
+        const rotBtn = disp.somenteRitual ? 'Conjurar como ritual (+10 min)' : 'Confirmar lançamento';
+        n.append(btn(rotBtn, () => api.confirmar(m, st), { class: 'btn-secundario forja-acao-principal' }));
         return n;
     }
 

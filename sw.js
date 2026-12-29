@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_ATUAL = 'forja-5e-pwa-v11';
+const CACHE_ATUAL = 'forja-5e-pwa-v12';
 const PREFIXO_CACHE = 'forja-5e-pwa-';
 const ARQUIVOS_ESSENCIAIS = [
   './',
